@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import api from "../api/api";
 import GlobalLoader from "../components/GlobalLoader";
 
@@ -7,7 +8,7 @@ import {
   Pie,
   Cell,
   Tooltip,
-  ResponsiveContainer,
+  ResponsiveContainer
 } from "recharts";
 
 import {
@@ -19,40 +20,95 @@ import {
   ShieldCheck,
   Lock,
   Server,
-  FileKey
+  FileKey,
+  Key,
+  Sparkles,
+  PieChart as PieIcon,
+  TrendingUp,
+  Clock,
+  CheckCircle,
+  XCircle
 } from "lucide-react";
 
+const COLORS = ["#f59e0b", "#22d3ee", "#f43f5e"];
 
-const COLORS = ["#f59e0b", "#10b981", "#f43f5e"];
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08 }
+  }
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 20 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: "spring", stiffness: 70, damping: 16 }
+  }
+};
+
+// --- Mouse-Tracking Spotlight Glass Container ---
+function SpotlightCard({
+  children,
+  className = "",
+  glowColor = "rgba(244,63,94,0.14)"
+}) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  };
+
+  return (
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: `radial-gradient(380px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 65%)`
+        }}
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
 
 export default function SuperAdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await api.get("/admin/stats");
+        setStats(res.data);
+      } catch (err) {
+        console.error("SUPER ADMIN STATS ERROR", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchStats();
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const res = await api.get("/admin/stats");
-      setStats(res.data);
-    } catch (err) {
-      console.error("SUPER ADMIN STATS ERROR", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-screen bg-[#030308] flex items-center justify-center">
         <GlobalLoader text="Initializing platform intelligence..." />
       </div>
     );
   }
 
-  
   const approvedTotal =
     (stats?.approvedOrders || 0) +
     (stats?.processingOrders || 0) +
@@ -65,200 +121,353 @@ export default function SuperAdminDashboard() {
   const chartData = [
     { name: "Pending", value: pendingTotal },
     { name: "Approved", value: approvedTotal },
-    { name: "Rejected", value: rejectedTotal },
+    { name: "Rejected", value: rejectedTotal }
   ];
 
   return (
-    <div className="max-w-7xl mx-auto mt-8 px-4 pb-12 space-y-6 font-sans antialiased animate-fadeIn">
-
-      {}
-      <div className="relative bg-gradient-to-br from-slate-800 via-gray-900 to-black text-white p-6 sm:p-8 rounded-[1.5rem] shadow-2xl shadow-slate-900/20 overflow-hidden">
-        {}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full mix-blend-overlay filter blur-3xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-40 h-40 bg-emerald-500/10 rounded-full mix-blend-overlay filter blur-2xl transform -translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold flex items-center gap-3 tracking-tight">
-              <span className="text-3xl drop-shadow-md">🛡️</span> System Command Center
-            </h1>
-            <p className="text-slate-400 mt-1.5 text-sm sm:text-base font-medium max-w-xl">
-              Root access. Enterprise platform monitoring, health, and security governance.
-            </p>
-          </div>
-          <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-lg border border-white/20 flex items-center gap-2 shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span>
-            <span className="text-xs font-bold tracking-wider uppercase text-emerald-400">System Secure</span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-rose-500/40 selection:text-rose-100">
+      {/* Subtle Ambient Background Orbs & Architectural Grid */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)]" />
+        <div className="absolute top-[-20%] left-[-10%] w-[45vw] h-[45vw] bg-rose-600/10 rounded-full blur-[160px]" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[45vw] h-[45vw] bg-cyan-600/10 rounded-full blur-[160px]" />
       </div>
 
-      {}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard title="Total Users" value={stats?.totalUsers || 0} icon={<Users size={20} />} color="blue" />
-        <StatCard title="Total Services" value={stats?.totalServices || 0} icon={<Layers size={20} />} color="indigo" />
-        <StatCard title="Total Orders" value={stats?.totalOrders || 0} icon={<Package size={20} />} color="purple" />
-        <StatCard title="Orders Today" value={stats?.todayOrders || 0} icon={<Activity size={20} />} color="emerald" />
-      </div>
-
-      {}
-      <div className="bg-white/80 backdrop-blur-xl p-6 sm:p-8 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100">
-        <h2 className="text-lg font-bold mb-5 flex items-center gap-2 text-slate-800 pb-4 border-b border-slate-100">
-          <Server size={20} className="text-blue-600" /> Platform Health Overview
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <HealthCard title="Pending Queue" value={pendingTotal} color="amber" icon="⏳" />
-          <HealthCard title="Approved Flow" value={approvedTotal} color="emerald" icon="✅" />
-          <HealthCard title="Rejected Requests" value={rejectedTotal} color="rose" icon="❌" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-        {}
-        <div className="bg-white/80 backdrop-blur-xl p-6 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 hover:shadow-lg transition-shadow duration-300">
-          <h2 className="text-lg font-bold mb-5 flex items-center gap-2 text-slate-800">
-            <span className="p-1.5 bg-indigo-50 rounded-md text-indigo-600">📊</span> Order Status Analytics
-          </h2>
-
-          <div className="h-[280px]">
-            {chartData.every(d => d.value === 0) ? (
-              <div className="h-full flex items-center justify-center text-slate-400 font-medium">
-                No data available
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="show"
+        className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
+      >
+        {/* Root Command Header */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard
+            glowColor="rgba(244,63,94,0.18)"
+            className="bg-[#080B14]/90 backdrop-blur-3xl p-6 sm:p-8 rounded-[2rem] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.8)]"
+          >
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-rose-500 via-white to-cyan-400" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
+                  <Sparkles size={12} /> Tier 04 :: Root Override
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white">
+                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500/20 to-cyan-400/20 border border-rose-400/30 flex items-center justify-center shrink-0">
+                    <Key size={22} className="text-rose-300" />
+                  </span>
+                  SYSTEM{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-white to-cyan-300">
+                    COMMAND CENTER.
+                  </span>
+                </h1>
+                <p className="text-white/50 mt-2 text-sm sm:text-base font-medium max-w-xl">
+                  Root-level access. Enterprise platform monitoring, health telemetry, and security governance.
+                </p>
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={95}
-                    paddingAngle={5}
-                    label={{ fontSize: 12, fill: '#475569', fontWeight: 500 }}
-                  >
-                    {chartData.map((_, i) => (
-                      <Cell key={i} fill={COLORS[i % COLORS.length]} className="stroke-white stroke-2 hover:opacity-80 transition-opacity" />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '10px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', fontSize: '14px' }}
-                    itemStyle={{ fontWeight: 'bold' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
 
-        {}
-        <div className="bg-white/80 backdrop-blur-xl p-6 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 hover:shadow-lg transition-shadow duration-300 flex flex-col">
-          <h2 className="text-lg font-bold mb-5 flex items-center gap-2 text-slate-800">
-            <span className="p-1.5 bg-blue-50 rounded-md text-blue-600">📈</span> Platform Insights
-          </h2>
+              <div className="bg-emerald-500/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-emerald-500/25 flex items-center gap-2.5 shrink-0 w-fit">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]" />
+                <span className="text-xs font-mono font-bold tracking-wider uppercase text-emerald-300">
+                  System Secure
+                </span>
+              </div>
+            </div>
+          </SpotlightCard>
+        </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-            <Insight text={`${stats?.totalUsers || 0} Active Users`} icon="👥" color="blue" />
-            <Insight text={`${stats?.totalServices || 0} Hosted Services`} icon="📦" color="indigo" />
-            <Insight text={`${stats?.totalOrders || 0} Total Orders Processed`} icon="🔄" color="purple" />
-            <Insight text={`${pendingTotal} Approvals Pending`} icon="⏳" color="amber" />
-            <Insight text={`${approvedTotal} Successful Fulfillments`} icon="✅" color="emerald" />
-            <Insight text={`${rejectedTotal} Blocked Requests`} icon="❌" color="rose" />
-          </div>
-        </div>
-
-      </div>
-
-      {}
-      <div className="bg-white/80 backdrop-blur-xl p-6 sm:p-8 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100">
-        <h2 className="text-lg font-bold mb-5 flex items-center gap-2 text-slate-800 pb-4 border-b border-slate-100">
-          <ShieldCheck size={20} className="text-emerald-600" /> Security & Governance
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <SecurityCard
-            icon={<FileKey size={18} />}
-            title="Role Access Logs"
-            value="Tracked via secure audit records"
-            color="indigo"
+        {/* Core KPI Grid */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        >
+          <StatCard
+            title="Total Users"
+            value={stats?.totalUsers || 0}
+            icon={<Users size={20} />}
+            theme="cyan"
           />
-          <SecurityCard
-            icon={<ShieldAlert size={18} />}
-            title="Failed Authentications"
-            value="Zero critical breaches detected"
-            color="emerald"
+          <StatCard
+            title="Total Services"
+            value={stats?.totalServices || 0}
+            icon={<Layers size={20} />}
+            theme="indigo"
           />
-          <SecurityCard
-            icon={<Lock size={18} />}
-            title="System Governance"
-            value="SuperAdmin override active"
-            color="blue"
+          <StatCard
+            title="Total Orders"
+            value={stats?.totalOrders || 0}
+            icon={<Package size={20} />}
+            theme="fuchsia"
           />
-        </div>
-      </div>
+          <StatCard
+            title="Orders Today"
+            value={stats?.todayOrders || 0}
+            icon={<Activity size={20} />}
+            theme="emerald"
+          />
+        </motion.div>
 
+        {/* Platform Health Overview */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.12)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
+              <span className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
+                <Server size={16} />
+              </span>
+              Platform Health Overview
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <HealthCard
+                title="Pending Queue"
+                value={pendingTotal}
+                color="amber"
+                icon={<Clock size={18} />}
+              />
+              <HealthCard
+                title="Approved Flow"
+                value={approvedTotal}
+                color="emerald"
+                icon={<CheckCircle size={18} />}
+              />
+              <HealthCard
+                title="Rejected Requests"
+                value={rejectedTotal}
+                color="rose"
+                icon={<XCircle size={18} />}
+              />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Analytics & Platform Insights Row */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+        >
+          {/* Pie Chart */}
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+              <span className="p-2 bg-indigo-500/10 border border-indigo-500/25 rounded-xl text-indigo-400">
+                <PieIcon size={16} />
+              </span>
+              Order Status Analytics
+            </h2>
+
+            <div className="h-[280px]">
+              {chartData.every((d) => d.value === 0) ? (
+                <div className="h-full flex items-center justify-center text-white/35 text-sm font-medium border border-dashed border-white/10 rounded-2xl">
+                  No data available
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={65}
+                      outerRadius={98}
+                      paddingAngle={6}
+                      label={{ fontSize: 12, fill: "#94a3b8", fontWeight: 700 }}
+                    >
+                      {chartData.map((_, i) => (
+                        <Cell
+                          key={i}
+                          fill={COLORS[i % COLORS.length]}
+                          stroke="#080B14"
+                          strokeWidth={3}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
+                        fontSize: "13px",
+                        backgroundColor: "#090D18",
+                        color: "#f8fafc"
+                      }}
+                      itemStyle={{ fontWeight: "bold", color: "#22d3ee" }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </SpotlightCard>
+
+          {/* Platform Insights */}
+          <SpotlightCard
+            glowColor="rgba(217,70,239,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+              <span className="p-2 bg-fuchsia-500/10 border border-fuchsia-500/25 rounded-xl text-fuchsia-400">
+                <TrendingUp size={16} />
+              </span>
+              Platform Insights
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
+              <Insight
+                text={`${stats?.totalUsers || 0} Active Users`}
+                color="cyan"
+              />
+              <Insight
+                text={`${stats?.totalServices || 0} Hosted Services`}
+                color="indigo"
+              />
+              <Insight
+                text={`${stats?.totalOrders || 0} Total Orders`}
+                color="fuchsia"
+              />
+              <Insight text={`${pendingTotal} Pending`} color="amber" />
+              <Insight text={`${approvedTotal} Fulfilled`} color="emerald" />
+              <Insight text={`${rejectedTotal} Blocked`} color="rose" />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Security & Governance */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard
+            glowColor="rgba(52,211,153,0.12)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
+              <span className="p-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-400">
+                <ShieldCheck size={16} />
+              </span>
+              Security & Governance
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <SecurityCard
+                icon={<FileKey size={20} />}
+                title="Role Access Logs"
+                value="Tracked via immutable audit records"
+                color="indigo"
+              />
+              <SecurityCard
+                icon={<ShieldAlert size={20} />}
+                title="Failed Authentications"
+                value="Zero critical breaches detected"
+                color="emerald"
+              />
+              <SecurityCard
+                icon={<Lock size={20} />}
+                title="System Governance"
+                value="SuperAdmin root override active"
+                color="rose"
+              />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
 
+// --- SUB-COMPONENTS ---
 
-
-function StatCard({ title, value, icon, color }) {
-  const colorMap = {
-    blue: "bg-blue-50 text-blue-600 border-blue-100",
-    indigo: "bg-indigo-50 text-indigo-600 border-indigo-100",
-    purple: "bg-purple-50 text-purple-600 border-purple-100",
-    emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
+function StatCard({ title, value, icon, theme }) {
+  const themeMap = {
+    cyan: {
+      iconBox: "bg-cyan-500/10 text-cyan-400 border-cyan-500/25",
+      glow: "rgba(34,211,238,0.16)",
+      hoverBorder: "hover:border-cyan-400/40"
+    },
+    indigo: {
+      iconBox: "bg-indigo-500/10 text-indigo-400 border-indigo-500/25",
+      glow: "rgba(129,140,248,0.16)",
+      hoverBorder: "hover:border-indigo-400/40"
+    },
+    fuchsia: {
+      iconBox: "bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/25",
+      glow: "rgba(217,70,239,0.16)",
+      hoverBorder: "hover:border-fuchsia-400/40"
+    },
+    emerald: {
+      iconBox: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+      glow: "rgba(52,211,153,0.16)",
+      hoverBorder: "hover:border-emerald-400/40"
+    }
   };
+  const t = themeMap[theme] || themeMap.cyan;
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 group">
-      <div className="flex justify-between items-start mb-3">
-        <p className="text-xs font-semibold text-slate-500 tracking-wide uppercase">{title}</p>
-        <div className={`p-2 rounded-lg border ${colorMap[color]} group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+    <SpotlightCard
+      glowColor={t.glow}
+      className={`bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-3xl border border-white/[0.08] ${t.hoverBorder} hover:-translate-y-1 group`}
+    >
+      <div className="flex justify-between items-start mb-4">
+        <p className="text-[11px] font-bold text-white/45 tracking-widest uppercase">
+          {title}
+        </p>
+        <div
+          className={`p-2.5 rounded-xl border ${t.iconBox} group-hover:scale-110 transition-transform duration-300`}
+        >
           {icon}
         </div>
       </div>
-      <h3 className="text-3xl font-bold text-slate-800 tracking-tight">{value}</h3>
-    </div>
+      <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tighter">
+        {value}
+      </h3>
+    </SpotlightCard>
   );
 }
 
 function HealthCard({ title, value, color, icon }) {
   const colorClasses = {
-    amber: "bg-amber-50/50 text-amber-700 border-amber-200/50",
-    emerald: "bg-emerald-50/50 text-emerald-700 border-emerald-200/50",
-    rose: "bg-rose-50/50 text-rose-700 border-rose-200/50",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+    emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+    rose: "bg-rose-500/10 text-rose-300 border-rose-500/25"
   };
 
   return (
-    <div className={`p-5 rounded-2xl border ${colorClasses[color]} shadow-sm`}>
-      <div className="flex items-center gap-2 mb-2">
+    <div
+      className={`p-5 rounded-2xl border ${
+        colorClasses[color] || colorClasses.amber
+      } transition-all hover:scale-[1.01]`}
+    >
+      <div className="flex items-center gap-2.5 mb-3">
         <span>{icon}</span>
-        <p className="text-xs font-bold uppercase tracking-wider opacity-80">{title}</p>
+        <p className="text-[11px] font-mono font-bold uppercase tracking-widest opacity-85">
+          {title}
+        </p>
       </div>
-      <h3 className="text-3xl font-extrabold tracking-tight">{value}</h3>
+      <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tighter">
+        {value}
+      </h3>
     </div>
   );
 }
 
-function Insight({ text, icon, color = "slate" }) {
+function Insight({ text, color = "cyan" }) {
   const colorClasses = {
-    amber: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100",
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100",
-    rose: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100",
-    blue: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100",
-    indigo: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100",
-    purple: "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+    emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+    rose: "bg-rose-500/10 text-rose-300 border-rose-500/20",
+    cyan: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
+    indigo: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
+    fuchsia: "bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/20"
   };
 
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 w-full rounded-xl border ${colorClasses[color]} shadow-sm font-semibold text-xs sm:text-sm cursor-default transition-all`}>
-      <span className="text-base">{icon}</span>
+    <div
+      className={`flex items-center gap-3 px-4 py-3.5 w-full rounded-xl border font-mono font-bold text-xs sm:text-sm transition-all hover:scale-[1.01] ${
+        colorClasses[color] || colorClasses.cyan
+      }`}
+    >
+      <span className="w-2 h-2 rounded-full bg-current shadow-[0_0_8px_currentColor] shrink-0" />
       {text}
     </div>
   );
@@ -266,19 +475,27 @@ function Insight({ text, icon, color = "slate" }) {
 
 function SecurityCard({ title, value, icon, color }) {
   const colorClasses = {
-    indigo: "bg-indigo-50 text-indigo-600",
-    emerald: "bg-emerald-50 text-emerald-600",
-    blue: "bg-blue-50 text-blue-600",
+    indigo: "bg-indigo-500/10 text-indigo-400 border-indigo-500/25",
+    emerald: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+    rose: "bg-rose-500/10 text-rose-400 border-rose-500/25"
   };
 
   return (
-    <div className="flex items-start gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100 hover:bg-white hover:shadow-md transition-all duration-300">
-      <div className={`p-2.5 rounded-lg ${colorClasses[color]}`}>
+    <div className="flex items-start gap-4 bg-white/[0.02] p-5 rounded-2xl border border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04] transition-all duration-300 group">
+      <div
+        className={`p-3 rounded-xl border ${
+          colorClasses[color] || colorClasses.indigo
+        } group-hover:scale-110 transition-transform`}
+      >
         {icon}
       </div>
       <div>
-        <p className="text-sm font-bold text-slate-800">{title}</p>
-        <p className="text-xs font-medium text-slate-500 mt-0.5">{value}</p>
+        <p className="text-sm font-black uppercase tracking-tight text-white">
+          {title}
+        </p>
+        <p className="text-xs font-medium text-white/45 mt-1 leading-relaxed">
+          {value}
+        </p>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import api from "../api/api";
 import { getUser } from "../utils/auth";
 
@@ -11,9 +12,61 @@ import {
   TrendingUp,
   Activity,
   ArrowRight,
-  ShieldCheck,
-  XCircle
+  XCircle,
+  Sparkles,
+  Rocket,
+  User
 } from "lucide-react";
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08 }
+  }
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 20 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: "spring", stiffness: 70, damping: 16 }
+  }
+};
+
+// --- Mouse-Tracking Spotlight Glass Container ---
+function SpotlightCard({
+  children,
+  className = "",
+  glowColor = "rgba(34,211,238,0.14)"
+}) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  };
+
+  return (
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: `radial-gradient(380px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 65%)`
+        }}
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
 
 export default function UserDashboard() {
   const user = getUser();
@@ -29,20 +82,18 @@ export default function UserDashboard() {
     rejected: 0
   });
 
-  
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "Good Morning ☀️";
-    if (hour >= 12 && hour < 17) return "Good Afternoon 🌤️";
-    return "Good Evening 🌙";
+    if (hour >= 5 && hour < 12) return "Good Morning";
+    if (hour >= 12 && hour < 17) return "Good Afternoon";
+    return "Good Evening";
   };
 
-  
   useEffect(() => {
     const fetchOrders = async () => {
       try {
         const res = await api.get("/orders/my");
-        const orders = res.data;
+        const orders = res.data || [];
 
         const total = orders.length;
         const pending = orders.filter((o) => o.status === "Pending").length;
@@ -61,7 +112,6 @@ export default function UserDashboard() {
           completed,
           rejected
         });
-
       } catch (err) {
         console.error("USER DASHBOARD ERROR", err);
       } finally {
@@ -72,242 +122,317 @@ export default function UserDashboard() {
     fetchOrders();
   }, []);
 
-  
   const validOrders = stats.total - stats.rejected;
   const completionRate =
-    validOrders <= 0
-      ? 0
-      : Math.round((stats.completed / validOrders) * 100);
+    validOrders <= 0 ? 0 : Math.round((stats.completed / validOrders) * 100);
 
-  
-  const activeOrders =
-    stats.approved +
-    stats.processing +
-    stats.shipped;
+  const activeOrders = stats.approved + stats.processing + stats.shipped;
 
   return (
-    <div className="max-w-7xl mx-auto mt-8 px-4 pb-12 space-y-6 font-sans antialiased animate-fadeIn">
-
-      {}
-      <div className="relative bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 text-white p-6 sm:p-8 rounded-[1.5rem] shadow-xl shadow-blue-500/20 overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full mix-blend-overlay filter blur-3xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-40 h-40 bg-purple-400/20 rounded-full mix-blend-overlay filter blur-2xl transform -translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {getGreeting()}, {user?.name?.split(' ')[0] || "User"} 👋
-            </h1>
-            <p className="text-blue-100 mt-1.5 text-base font-medium max-w-xl">
-              Welcome to your personal service workspace.
-            </p>
-          </div>
-          <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-lg border border-white/30 flex items-center gap-2 shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="text-xs font-bold tracking-wider uppercase text-white">Client Portal</span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-cyan-500/40 selection:text-cyan-100">
+      {/* Subtle Ambient Background Orbs & Architectural Grid */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)]" />
+        <div className="absolute top-[-20%] left-[-10%] w-[45vw] h-[45vw] bg-cyan-600/10 rounded-full blur-[160px]" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[45vw] h-[45vw] bg-fuchsia-600/10 rounded-full blur-[160px]" />
       </div>
 
-      {}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <StatCard
-          icon={<Clock size={20} />}
-          title="Pending Orders"
-          value={loading ? "—" : stats.pending}
-          note="Waiting for approval"
-          color="amber"
-        />
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="show"
+        className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
+      >
+        {/* Luxury Client Header */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.18)"
+            className="bg-[#080B14]/90 backdrop-blur-3xl p-6 sm:p-8 rounded-[2rem] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.75)]"
+          >
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-emerald-400" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
+                  <Sparkles size={12} /> Tier 01 :: Client Node
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white">
+                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-emerald-400/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                    <User size={22} className="text-cyan-300" />
+                  </span>
+                  <span>
+                    {getGreeting()},{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-emerald-300">
+                      {user?.name?.split(" ")[0] || "Client"}.
+                    </span>
+                  </span>
+                </h1>
+                <p className="text-white/50 mt-2 text-sm sm:text-base font-medium max-w-xl">
+                  Welcome to your personal enterprise service workspace and order tracker.
+                </p>
+              </div>
 
-        <StatCard
-          icon={<CheckCircle size={20} />}
-          title="Completed Orders"
-          value={loading ? "—" : stats.completed}
-          note="Delivered successfully"
-          color="emerald"
-        />
-
-        <StatCard
-          icon={<Package size={20} />}
-          title="Total Orders"
-          value={loading ? "—" : stats.total}
-          note="All time orders"
-          color="blue"
-        />
-      </div>
-
-      {}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-        {}
-        <div className="bg-white/80 backdrop-blur-xl p-6 sm:p-8 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 hover:shadow-md transition-shadow duration-300">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="p-1.5 bg-emerald-50 rounded-md text-emerald-600">
-              <TrendingUp size={18} />
+              <div className="bg-emerald-500/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-emerald-500/25 flex items-center gap-2.5 shrink-0 w-fit">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]" />
+                <span className="text-xs font-mono font-bold tracking-wider uppercase text-emerald-300">
+                  Client Portal
+                </span>
+              </div>
             </div>
-            <h3 className="font-bold text-slate-800 text-lg">
-              Success Rate
-            </h3>
-          </div>
+          </SpotlightCard>
+        </motion.div>
 
-          <div className="flex items-end gap-2 mb-3">
-            <p className="text-5xl font-extrabold text-emerald-500 tracking-tight">
-              {completionRate}%
+        {/* Core KPI Grid */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 sm:grid-cols-3 gap-5"
+        >
+          <StatCard
+            icon={<Clock size={20} />}
+            title="Pending Orders"
+            value={loading ? "—" : stats.pending}
+            note="Waiting for approval"
+            theme="amber"
+          />
+          <StatCard
+            icon={<CheckCircle size={20} />}
+            title="Completed Orders"
+            value={loading ? "—" : stats.completed}
+            note="Delivered successfully"
+            theme="emerald"
+          />
+          <StatCard
+            icon={<Package size={20} />}
+            title="Total Orders"
+            value={loading ? "—" : stats.total}
+            note="All time requests"
+            theme="cyan"
+          />
+        </motion.div>
+
+        {/* Success Rate & Activity Insight Row */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 md:grid-cols-2 gap-5"
+        >
+          {/* Success Rate */}
+          <SpotlightCard
+            glowColor="rgba(52,211,153,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <div className="flex items-center gap-2.5 mb-5">
+              <div className="p-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-400">
+                <TrendingUp size={18} />
+              </div>
+              <h3 className="font-black uppercase tracking-wider text-white text-sm">
+                Success Rate
+              </h3>
+            </div>
+
+            <div className="flex items-end gap-3 mb-4">
+              <p className="text-5xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-300 tracking-tighter">
+                {completionRate}%
+              </p>
+              <span className="text-xs font-mono font-bold text-white/45 uppercase tracking-widest mb-2">
+                Completion
+              </span>
+            </div>
+
+            {/* Animated Neon Progress Bar */}
+            <div className="w-full bg-white/[0.06] h-3 rounded-full mt-4 overflow-hidden border border-white/[0.05]">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${completionRate}%` }}
+                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+                className="bg-gradient-to-r from-emerald-400 to-cyan-400 h-full rounded-full shadow-[0_0_20px_rgba(52,211,153,0.5)]"
+              />
+            </div>
+
+            <p className="text-[11px] font-mono font-bold text-white/40 mt-4 tracking-widest uppercase">
+              Based on delivered vs valid orders
             </p>
-            <span className="text-sm font-semibold text-slate-500 mb-1.5">completion</span>
-          </div>
+          </SpotlightCard>
 
-          {}
-          <div className="w-full bg-slate-100 h-2.5 rounded-full mt-4 overflow-hidden shadow-inner">
-            <div
-              className="bg-gradient-to-r from-emerald-400 to-emerald-600 h-full rounded-full transition-all duration-1000 ease-out relative"
-              style={{ width: `${completionRate}%` }}
+          {/* Activity Insight */}
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <div className="flex items-center gap-2.5 mb-5">
+              <div className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
+                <Activity size={18} />
+              </div>
+              <h3 className="font-black uppercase tracking-wider text-white text-sm">
+                Activity Insight
+              </h3>
+            </div>
+
+            <div className="space-y-3">
+              {loading ? (
+                <div className="animate-pulse space-y-3">
+                  <div className="h-12 bg-white/[0.05] rounded-xl w-full" />
+                  <div className="h-12 bg-white/[0.05] rounded-xl w-full" />
+                </div>
+              ) : (
+                <>
+                  {stats.pending > 0 && (
+                    <ActivityRow
+                      icon={<Clock size={16} />}
+                      text={`${stats.pending} order(s) waiting for approval`}
+                      color="amber"
+                    />
+                  )}
+
+                  {activeOrders > 0 && (
+                    <ActivityRow
+                      icon={<Rocket size={16} />}
+                      text={`${activeOrders} order(s) currently in progress`}
+                      color="cyan"
+                    />
+                  )}
+
+                  {stats.completed > 0 && (
+                    <ActivityRow
+                      icon={<CheckCircle size={16} />}
+                      text={`${stats.completed} order(s) delivered successfully`}
+                      color="emerald"
+                    />
+                  )}
+
+                  {stats.rejected > 0 && (
+                    <ActivityRow
+                      icon={<XCircle size={16} />}
+                      text={`${stats.rejected} order(s) rejected`}
+                      color="rose"
+                    />
+                  )}
+
+                  {stats.total === 0 && (
+                    <div className="flex flex-col items-center justify-center py-6 text-white/35 border border-dashed border-white/10 rounded-2xl">
+                      <Package size={30} className="mb-2 opacity-60" />
+                      <p className="text-sm font-medium">No orders found yet</p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Quick Navigation Action Cards */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1"
+        >
+          <Link to="/services" className="block group">
+            <SpotlightCard
+              glowColor="rgba(34,211,238,0.18)"
+              className="bg-[#080B14]/85 backdrop-blur-2xl rounded-[1.75rem] p-6 sm:p-7 border border-white/[0.08] group-hover:border-cyan-400/45 group-hover:-translate-y-1 shadow-xl"
             >
-              <div className="absolute top-0 right-0 bottom-0 left-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%,transparent_100%)] bg-[length:20px_20px] animate-[shimmer_2s_linear_infinite]"></div>
-            </div>
-          </div>
-
-          <p className="text-xs font-semibold text-slate-400 mt-4 tracking-wide uppercase">
-            Based on delivered vs valid orders
-          </p>
-        </div>
-
-        {}
-        <div className="bg-white/80 backdrop-blur-xl p-6 sm:p-8 rounded-[1.5rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 hover:shadow-md transition-shadow duration-300">
-          <div className="flex items-center gap-2 mb-5">
-            <div className="p-1.5 bg-blue-50 rounded-md text-blue-600">
-              <Activity size={18} />
-            </div>
-            <h3 className="font-bold text-slate-800 text-lg">
-              Activity Insight
-            </h3>
-          </div>
-
-          <div className="space-y-3">
-            {loading ? (
-              <div className="animate-pulse space-y-3">
-                <div className="h-10 bg-slate-100 rounded-xl w-full"></div>
-                <div className="h-10 bg-slate-100 rounded-xl w-full"></div>
-              </div>
-            ) : (
-              <>
-                {stats.pending > 0 && (
-                  <ActivityRow icon="⏳" text={`${stats.pending} order(s) waiting for approval`} color="amber" />
-                )}
-                
-                {activeOrders > 0 && (
-                  <ActivityRow icon="🚀" text={`${activeOrders} order(s) currently in progress`} color="blue" />
-                )}
-
-                {stats.completed > 0 && (
-                  <ActivityRow icon="✅" text={`${stats.completed} order(s) delivered successfully`} color="emerald" />
-                )}
-
-                {stats.rejected > 0 && (
-                  <ActivityRow icon="❌" text={`${stats.rejected} order(s) rejected`} color="rose" />
-                )}
-
-                {stats.total === 0 && (
-                  <div className="flex flex-col items-center justify-center py-4 text-slate-400">
-                    <Package size={32} className="mb-2 opacity-50" />
-                    <p className="text-sm font-medium">No orders found yet</p>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-4">
+                  <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 group-hover:scale-110 transition-transform duration-300">
+                    <ShoppingCart size={24} />
                   </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-
-      </div>
-
-      {}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-
-        <Link
-          to="/services"
-          className="group bg-white/80 backdrop-blur-xl rounded-[1.5rem] p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 hover:border-blue-200 hover:-translate-y-1 relative overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-500"></div>
-          
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-blue-100 text-blue-600 group-hover:scale-110 transition-transform duration-300">
-                <ShoppingCart size={24} />
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white group-hover:text-cyan-300 transition-colors">
+                    Browse Services
+                  </h2>
+                </div>
+                <ArrowRight className="text-white/30 group-hover:text-cyan-400 group-hover:translate-x-1.5 transition-all" />
               </div>
-              <h2 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
-                Browse Services
-              </h2>
-            </div>
-            <ArrowRight className="text-slate-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
-          </div>
-          <p className="text-sm font-medium text-slate-500 ml-16">
-            Explore our catalog and place new requests.
-          </p>
-        </Link>
+              <p className="text-sm font-medium text-white/45 pl-16">
+                Explore our enterprise catalog and place new service requests.
+              </p>
+            </SpotlightCard>
+          </Link>
 
-        <Link
-          to="/my-orders"
-          className="group bg-white/80 backdrop-blur-xl rounded-[1.5rem] p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 hover:border-purple-200 hover:-translate-y-1 relative overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-50 rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-500"></div>
-
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-purple-100 text-purple-600 group-hover:scale-110 transition-transform duration-300">
-                <Package size={24} />
+          <Link to="/my-orders" className="block group">
+            <SpotlightCard
+              glowColor="rgba(217,70,239,0.18)"
+              className="bg-[#080B14]/85 backdrop-blur-2xl rounded-[1.75rem] p-6 sm:p-7 border border-white/[0.08] group-hover:border-fuchsia-400/45 group-hover:-translate-y-1 shadow-xl"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-4">
+                  <div className="p-3.5 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-400 group-hover:scale-110 transition-transform duration-300">
+                    <Package size={24} />
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white group-hover:text-fuchsia-300 transition-colors">
+                    My Orders
+                  </h2>
+                </div>
+                <ArrowRight className="text-white/30 group-hover:text-fuchsia-400 group-hover:translate-x-1.5 transition-all" />
               </div>
-              <h2 className="text-xl font-bold text-slate-800 group-hover:text-purple-600 transition-colors">
-                My Orders
-              </h2>
-            </div>
-            <ArrowRight className="text-slate-300 group-hover:text-purple-500 group-hover:translate-x-1 transition-all" />
-          </div>
-          <p className="text-sm font-medium text-slate-500 ml-16">
-            Track status and view your order history.
-          </p>
-        </Link>
-
-      </div>
-
+              <p className="text-sm font-medium text-white/45 pl-16">
+                Track live fulfillment status and review your complete order history.
+              </p>
+            </SpotlightCard>
+          </Link>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
 
+// --- SUB-COMPONENTS ---
 
-
-function StatCard({ icon, title, value, note, color }) {
-  const colorMap = {
-    blue: "bg-blue-50 text-blue-600 border-blue-100",
-    emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
-    amber: "bg-amber-50 text-amber-600 border-amber-100",
+function StatCard({ icon, title, value, note, theme }) {
+  const themeMap = {
+    cyan: {
+      iconBox: "bg-cyan-500/10 text-cyan-400 border-cyan-500/25",
+      glow: "rgba(34,211,238,0.16)",
+      hoverBorder: "hover:border-cyan-400/40"
+    },
+    emerald: {
+      iconBox: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+      glow: "rgba(52,211,153,0.16)",
+      hoverBorder: "hover:border-emerald-400/40"
+    },
+    amber: {
+      iconBox: "bg-amber-500/10 text-amber-400 border-amber-500/25",
+      glow: "rgba(245,158,11,0.16)",
+      hoverBorder: "hover:border-amber-400/40"
+    }
   };
+  const t = themeMap[theme] || themeMap.cyan;
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 group">
-      <div className="flex items-center gap-3 mb-4">
-        <div className={`p-2.5 rounded-xl border ${colorMap[color]} group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+    <SpotlightCard
+      glowColor={t.glow}
+      className={`bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-3xl border border-white/[0.08] ${t.hoverBorder} hover:-translate-y-1 group`}
+    >
+      <div className="flex justify-between items-start mb-4">
+        <h3 className="text-[11px] font-bold text-white/45 uppercase tracking-widest">
+          {title}
+        </h3>
+        <div
+          className={`p-2.5 rounded-xl border ${t.iconBox} group-hover:scale-110 transition-transform duration-300`}
+        >
           {icon}
         </div>
-        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{title}</h3>
       </div>
-      <p className="text-3xl font-extrabold text-slate-800 tracking-tight">{value}</p>
-      <p className="text-xs font-semibold text-slate-400 mt-1">{note}</p>
-    </div>
+      <p className="text-3xl sm:text-4xl font-black text-white tracking-tighter">
+        {value}
+      </p>
+      <p className="text-xs font-medium text-white/40 mt-1.5">{note}</p>
+    </SpotlightCard>
   );
 }
 
 function ActivityRow({ icon, text, color }) {
   const colorClasses = {
-    amber: "bg-amber-50/50 text-amber-700 border-amber-100",
-    blue: "bg-blue-50/50 text-blue-700 border-blue-100",
-    emerald: "bg-emerald-50/50 text-emerald-700 border-emerald-100",
-    rose: "bg-rose-50/50 text-rose-700 border-rose-100",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+    cyan: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
+    emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+    rose: "bg-rose-500/10 text-rose-300 border-rose-500/20"
   };
 
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${colorClasses[color]} text-sm font-semibold shadow-sm`}>
-      <span className="text-lg">{icon}</span>
-      {text}
+    <div
+      className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border ${
+        colorClasses[color] || colorClasses.cyan
+      } text-xs sm:text-sm font-mono font-bold transition-all hover:scale-[1.01]`}
+    >
+      <span className="shrink-0">{icon}</span>
+      <span>{text}</span>
     </div>
   );
 }
