@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { motion } from "framer-motion";
 import api from "../api/api";
 import Toast from "../components/Toast";
 import useToast from "../components/useToast";
@@ -13,7 +14,7 @@ import {
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
+  CartesianGrid
 } from "recharts";
 
 import {
@@ -22,15 +23,69 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  Briefcase
+  Briefcase,
+  Sparkles,
+  PieChart as PieIcon,
+  BarChart3,
+  Zap,
+  Rocket
 } from "lucide-react";
 
-
 const COLORS_MAP = {
-  "Pending": "#f59e0b", 
-  "Approved": "#10b981", 
-  "Rejected": "#f43f5e"  
+  Pending: "#f59e0b",
+  Approved: "#22d3ee",
+  Rejected: "#f43f5e"
 };
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08 }
+  }
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 20 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: "spring", stiffness: 70, damping: 16 }
+  }
+};
+
+// --- Mouse-Tracking Spotlight Glass Container ---
+function SpotlightCard({
+  children,
+  className = "",
+  glowColor = "rgba(217,70,239,0.14)"
+}) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  };
+
+  return (
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: `radial-gradient(380px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 65%)`
+        }}
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
 
 export default function ManagerDashboard() {
   const [stats, setStats] = useState(null);
@@ -40,7 +95,21 @@ export default function ManagerDashboard() {
     try {
       const res = await api.get("/manager/stats");
 
-      setStats(res.data || {
+      setStats(
+        res.data || {
+          totalOrders: 0,
+          todayOrders: 0,
+          pendingOrders: 0,
+          approvedOrders: 0,
+          rejectedOrders: 0,
+          processingOrders: 0,
+          shippedOrders: 0,
+          completedOrders: 0
+        }
+      );
+    } catch (err) {
+      showToast("Failed to load manager dashboard", "error");
+      setStats({
         totalOrders: 0,
         todayOrders: 0,
         pendingOrders: 0,
@@ -49,12 +118,6 @@ export default function ManagerDashboard() {
         processingOrders: 0,
         shippedOrders: 0,
         completedOrders: 0
-      });
-    } catch (err) {
-      showToast("Failed to load manager dashboard", "error");
-      setStats({
-        totalOrders: 0, todayOrders: 0, pendingOrders: 0, approvedOrders: 0,
-        rejectedOrders: 0, processingOrders: 0, shippedOrders: 0, completedOrders: 0
       });
     }
   }, [showToast]);
@@ -75,11 +138,10 @@ export default function ManagerDashboard() {
     const rawData = [
       { name: "Pending", value: Number(stats.pendingOrders || 0) },
       { name: "Approved", value: Number(approvedTotal) },
-      { name: "Rejected", value: Number(stats.rejectedOrders || 0) },
+      { name: "Rejected", value: Number(stats.rejectedOrders || 0) }
     ];
 
-    
-    const filteredPieData = rawData.filter(item => item.value > 0);
+    const filteredPieData = rawData.filter((item) => item.value > 0);
 
     return { pieData: filteredPieData, barData: rawData };
   }, [stats]);
@@ -88,7 +150,6 @@ export default function ManagerDashboard() {
     return <SkeletonManagerDashboard />;
   }
 
-  
   const processed =
     (stats.approvedOrders || 0) +
     (stats.processingOrders || 0) +
@@ -96,8 +157,19 @@ export default function ManagerDashboard() {
     (stats.completedOrders || 0) +
     (stats.rejectedOrders || 0);
 
-  const workload = stats.pendingOrders === 0 ? "Low" : stats.pendingOrders <= 5 ? "Medium" : "High";
-  const workloadColor = workload === "Low" ? "text-emerald-500" : workload === "Medium" ? "text-amber-500" : "text-rose-500";
+  const workload =
+    stats.pendingOrders === 0
+      ? "Low"
+      : stats.pendingOrders <= 5
+      ? "Medium"
+      : "High";
+
+  const workloadColor =
+    workload === "Low"
+      ? "text-emerald-400"
+      : workload === "Medium"
+      ? "text-amber-400"
+      : "text-rose-400";
 
   const approvedTotal =
     (stats.approvedOrders || 0) +
@@ -106,196 +178,381 @@ export default function ManagerDashboard() {
     (stats.completedOrders || 0);
 
   return (
-    <>
+    <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-fuchsia-500/40 selection:text-fuchsia-100">
       <Toast message={toast.message} type={toast.type} />
 
-      <div className="max-w-7xl mx-auto mt-6 px-4 pb-12 space-y-5 font-sans antialiased">
+      {/* Subtle Ambient Background Orbs & Architectural Grid */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)]" />
+        <div className="absolute top-[-20%] right-[-10%] w-[45vw] h-[45vw] bg-fuchsia-600/10 rounded-full blur-[160px]" />
+        <div className="absolute bottom-[-20%] left-[-10%] w-[45vw] h-[45vw] bg-cyan-600/10 rounded-full blur-[160px]" />
+      </div>
 
-        <div className="relative bg-gradient-to-br from-indigo-600 via-blue-600 to-purple-700 text-white p-4 sm:p-5 rounded-2xl shadow-lg shadow-blue-500/20 overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full mix-blend-overlay filter blur-2xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-          
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold flex items-center gap-2 tracking-tight">
-                <span className="text-2xl drop-shadow-md">🚀</span> Manager Panel
-              </h1>
-              <p className="text-blue-100 mt-1 text-sm font-medium max-w-xl">
-                Real-time monitoring of orders and operational performance.
-              </p>
-            </div>
-            <div className="bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/30 flex items-center gap-2 shadow-inner shrink-0 w-fit">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-white">Live Sync</span>
-            </div>
-          </div>
-        </div>
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="show"
+        className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
+      >
+        {/* Luxury Command Header */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard
+            glowColor="rgba(217,70,239,0.18)"
+            className="bg-[#080B14]/90 backdrop-blur-3xl p-6 sm:p-8 rounded-[2rem] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.75)]"
+          >
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-fuchsia-500 via-white to-cyan-400" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
+                  <Sparkles size={12} /> Tier 02 :: Manager Node
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white">
+                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-cyan-400/20 border border-fuchsia-400/30 flex items-center justify-center">
+                    <Rocket size={22} className="text-fuchsia-300" />
+                  </span>
+                  MANAGER{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-300">
+                    OPERATIONS.
+                  </span>
+                </h1>
+                <p className="text-white/50 mt-2 text-sm sm:text-base font-medium max-w-xl">
+                  Real-time order pipeline monitoring, queue velocity, and operational throughput.
+                </p>
+              </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard title="Total Orders" value={stats.totalOrders} icon={<Activity size={18} />} color="blue" />
-          <StatCard title="Today's Orders" value={stats.todayOrders} icon={<TrendingUp size={18} />} color="emerald" />
-          <StatCard title="Pending Orders" value={stats.pendingOrders} icon={<AlertTriangle size={18} />} color="amber" />
-          <StatCard title="Processed Orders" value={processed} icon={<CheckCircle size={18} />} color="purple" />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <GlassCard title="Current Workload" icon={<Briefcase size={16} className={workloadColor} />}>
-            <div className="mt-1">
-              <h2 className={`text-3xl font-extrabold tracking-tight ${workloadColor}`}>{workload}</h2>
+              <div className="bg-emerald-500/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-emerald-500/25 flex items-center gap-2.5 shrink-0 w-fit">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]" />
+                <span className="text-xs font-mono font-bold tracking-wider uppercase text-emerald-300">
+                  Live Sync
+                </span>
+              </div>
             </div>
-            <p className="text-slate-500 dark:text-slate-400 mt-1 text-xs font-medium">Based on active pending queue</p>
+          </SpotlightCard>
+        </motion.div>
+
+        {/* Core KPI Grid */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        >
+          <StatCard
+            title="Total Orders"
+            value={stats.totalOrders}
+            icon={<Activity size={20} />}
+            theme="cyan"
+          />
+          <StatCard
+            title="Today's Orders"
+            value={stats.todayOrders}
+            icon={<TrendingUp size={20} />}
+            theme="emerald"
+          />
+          <StatCard
+            title="Pending Orders"
+            value={stats.pendingOrders}
+            icon={<AlertTriangle size={20} />}
+            theme="amber"
+          />
+          <StatCard
+            title="Processed Orders"
+            value={processed}
+            icon={<CheckCircle size={20} />}
+            theme="fuchsia"
+          />
+        </motion.div>
+
+        {/* Workload & Throughput Row */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 md:grid-cols-2 gap-5"
+        >
+          <GlassCard
+            title="Current Workload"
+            icon={<Briefcase size={18} className={workloadColor} />}
+          >
+            <div className="flex items-end gap-3 mt-2">
+              <h2
+                className={`text-4xl sm:text-5xl font-black tracking-tighter ${workloadColor}`}
+              >
+                {workload}
+              </h2>
+              <span className="mb-1.5 text-[11px] font-mono font-bold text-white/60 bg-white/[0.05] border border-white/10 px-2.5 py-0.5 rounded-full uppercase">
+                Queue Status
+              </span>
+            </div>
+            <p className="text-white/45 mt-2 text-xs sm:text-sm font-medium">
+              Calculated from active pending order queue
+            </p>
           </GlassCard>
 
-          <GlassCard title="Pending vs Processed" icon={<Clock size={16} className="text-blue-500" />}>
-            <div className="flex items-baseline gap-2 mt-1">
-              <h2 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">{stats.pendingOrders}</h2>
-              <span className="text-lg font-bold text-slate-400">/</span>
-              <h2 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">{processed}</h2>
+          <GlassCard
+            title="Pending vs Processed"
+            icon={<Clock size={18} className="text-cyan-400" />}
+          >
+            <div className="flex items-baseline gap-2.5 mt-2">
+              <h2 className="text-4xl sm:text-5xl font-black text-amber-400 tracking-tighter">
+                {stats.pendingOrders}
+              </h2>
+              <span className="text-2xl font-black text-white/25">/</span>
+              <h2 className="text-4xl sm:text-5xl font-black text-cyan-300 tracking-tighter">
+                {processed}
+              </h2>
             </div>
-            <p className="text-slate-500 dark:text-slate-400 mt-1 text-xs font-medium">Total operational throughput</p>
+            <p className="text-white/45 mt-2 text-xs sm:text-sm font-medium">
+              Total operational throughput ratio
+            </p>
           </GlassCard>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          
-          {}
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 dark:border-slate-800 transition-colors">
-            <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-slate-800 dark:text-slate-100">
-              <span className="p-1.5 bg-blue-50 dark:bg-blue-900/30 rounded-md text-blue-600 dark:text-blue-400 text-sm">📊</span> Order Distribution
+        {/* Charts Row */}
+        <motion.div
+          variants={fadeUp}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+        >
+          {/* Pie Chart */}
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+              <span className="p-2 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-400">
+                <PieIcon size={16} />
+              </span>
+              Order Distribution
             </h2>
 
             {pieData.length === 0 ? (
-              <div className="h-[250px] flex items-center justify-center text-slate-400 font-medium">
+              <div className="h-[260px] flex items-center justify-center text-white/35 text-sm font-medium border border-dashed border-white/10 rounded-2xl">
                 No orders data available to display
               </div>
             ) : (
-              <div className="w-full h-[250px] animate-fadeIn">
-                <ResponsiveContainer width="100%" height={250}>
+              <div className="w-full h-[260px]">
+                <ResponsiveContainer width="100%" height={260}>
                   <PieChart>
-                    <Pie 
-                      data={pieData} 
-                      dataKey="value" 
+                    <Pie
+                      data={pieData}
+                      dataKey="value"
                       nameKey="name"
-                      cx="50%" 
-                      cy="50%" 
-                      innerRadius={60} 
-                      outerRadius={85} 
-                      isAnimationActive={false} 
-                      label={{ fontSize: 12, fill: '#64748b', fontWeight: 600 }}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={65}
+                      outerRadius={95}
+                      paddingAngle={6}
+                      isAnimationActive={false}
+                      label={{ fontSize: 12, fill: "#94a3b8", fontWeight: 700 }}
                     >
                       {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS_MAP[entry.name]} className="stroke-white dark:stroke-slate-900 stroke-2" />
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS_MAP[entry.name]}
+                          stroke="#080B14"
+                          strokeWidth={3}
+                        />
                       ))}
                     </Pie>
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', fontSize: '12px', backgroundColor: '#1e293b', color: '#fff' }}
-                      itemStyle={{ fontWeight: 'bold' }}
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
+                        fontSize: "13px",
+                        backgroundColor: "#090D18",
+                        color: "#f8fafc"
+                      }}
+                      itemStyle={{ fontWeight: "bold", color: "#22d3ee" }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
             )}
-          </div>
+          </SpotlightCard>
 
-          {}
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 dark:border-slate-800 transition-colors">
-            <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-slate-800 dark:text-slate-100">
-              <span className="p-1.5 bg-indigo-50 dark:bg-indigo-900/30 rounded-md text-indigo-600 dark:text-indigo-400 text-sm">📈</span> Order Insights
+          {/* Bar Chart */}
+          <SpotlightCard
+            glowColor="rgba(217,70,239,0.14)"
+            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+          >
+            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+              <span className="p-2 bg-fuchsia-500/10 border border-fuchsia-500/20 rounded-xl text-fuchsia-400">
+                <BarChart3 size={16} />
+              </span>
+              Order Insights
             </h2>
 
-            {barData.every(d => d.value === 0) ? (
-              <div className="h-[250px] flex items-center justify-center text-slate-400 font-medium">
+            {barData.every((d) => d.value === 0) ? (
+              <div className="h-[260px] flex items-center justify-center text-white/35 text-sm font-medium border border-dashed border-white/10 rounded-2xl">
                 No orders data available to display
               </div>
             ) : (
-              <div className="w-full h-[250px] animate-fadeIn">
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" opacity={0.3} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11, fontWeight: 500 }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11, fontWeight: 500 }} />
-                    <Tooltip 
-                      cursor={{ fill: '#f1f5f9', opacity: 0.1 }}
-                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', fontSize: '12px', backgroundColor: '#1e293b', color: '#fff' }}
+              <div className="w-full h-[260px]">
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart
+                    data={barData}
+                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="#ffffff"
+                      strokeOpacity={0.06}
                     />
-                    <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 12, fontWeight: 600 }}
+                      dy={10}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 12, fontWeight: 600 }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "#ffffff", opacity: 0.04 }}
+                      contentStyle={{
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
+                        fontSize: "13px",
+                        backgroundColor: "#090D18",
+                        color: "#f8fafc"
+                      }}
+                      itemStyle={{ fontWeight: "bold", color: "#e879f9" }}
+                    />
+                    <Bar
+                      dataKey="value"
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={48}
+                      isAnimationActive={false}
+                    >
                       {barData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS_MAP[entry.name]} />
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS_MAP[entry.name]}
+                        />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             )}
-          </div>
-        </div>
+          </SpotlightCard>
+        </motion.div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 dark:border-slate-800 transition-colors">
-          <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-slate-800 dark:text-slate-100">
-            <span className="p-1.5 bg-purple-50 dark:bg-purple-900/30 rounded-md text-purple-600 dark:text-purple-400 text-sm">⚡</span> Smart Insights
-          </h2>
+        {/* Smart Insights Strip */}
+        <motion.div variants={fadeUp}>
+          <SpotlightCard className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl">
+            <h2 className="text-base font-black uppercase tracking-wider mb-5 flex items-center gap-2.5 text-white">
+              <span className="p-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400">
+                <Zap size={16} />
+              </span>
+              Smart Insights
+            </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            <Insight text={`${stats.pendingOrders} pending`} icon="⏳" color="amber" />
-            <Insight text={`${approvedTotal} approved`} icon="✅" color="emerald" />
-            <Insight text={`${stats.rejectedOrders} rejected`} icon="❌" color="rose" />
-            <Insight text={`${processed} processed`} icon="🔄" color="blue" />
-            <Insight text={`Today: ${stats.todayOrders}`} icon="📅" color="indigo" />
-            <Insight text={`Workload: ${workload}`} icon="⚙️" color={workload === 'Low' ? 'emerald' : workload === 'Medium' ? 'amber' : 'rose'} />
-          </div>
-        </div>
-
-      </div>
-    </>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <Insight text={`${stats.pendingOrders} Pending`} color="amber" />
+              <Insight text={`${approvedTotal} Approved`} color="emerald" />
+              <Insight text={`${stats.rejectedOrders} Rejected`} color="rose" />
+              <Insight text={`${processed} Processed`} color="cyan" />
+              <Insight text={`Today: ${stats.todayOrders}`} color="indigo" />
+              <Insight
+                text={`Workload: ${workload}`}
+                color={
+                  workload === "Low"
+                    ? "emerald"
+                    : workload === "Medium"
+                    ? "amber"
+                    : "rose"
+                }
+              />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
-function StatCard({ title, value, icon, color }) {
-  const colorMap = {
-    blue: "bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 border-blue-100 dark:border-blue-800/50",
-    indigo: "bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800/50",
-    purple: "bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 border-purple-100 dark:border-purple-800/50",
-    emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50",
-    amber: "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 border-amber-100 dark:border-amber-800/50",
+// --- SUB-COMPONENTS ---
+
+function StatCard({ title, value, icon, theme }) {
+  const themeMap = {
+    cyan: {
+      iconBox: "bg-cyan-500/10 text-cyan-400 border-cyan-500/25",
+      glow: "rgba(34,211,238,0.16)",
+      hoverBorder: "hover:border-cyan-400/40"
+    },
+    emerald: {
+      iconBox: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+      glow: "rgba(52,211,153,0.16)",
+      hoverBorder: "hover:border-emerald-400/40"
+    },
+    amber: {
+      iconBox: "bg-amber-500/10 text-amber-400 border-amber-500/25",
+      glow: "rgba(245,158,11,0.16)",
+      hoverBorder: "hover:border-amber-400/40"
+    },
+    fuchsia: {
+      iconBox: "bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/25",
+      glow: "rgba(217,70,239,0.16)",
+      hoverBorder: "hover:border-fuchsia-400/40"
+    }
   };
+  const t = themeMap[theme] || themeMap.cyan;
 
   return (
-    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 group">
-      <div className="flex justify-between items-start mb-2">
-        <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">{title}</p>
-        <div className={`p-1.5 rounded-lg border ${colorMap[color]} group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+    <SpotlightCard
+      glowColor={t.glow}
+      className={`bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-3xl border border-white/[0.08] ${t.hoverBorder} hover:-translate-y-1 group`}
+    >
+      <div className="flex justify-between items-start mb-4">
+        <p className="text-[11px] font-bold text-white/45 tracking-widest uppercase">
+          {title}
+        </p>
+        <div
+          className={`p-2.5 rounded-xl border ${t.iconBox} group-hover:scale-110 transition-transform duration-300`}
+        >
           {icon}
         </div>
       </div>
-      <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">{value}</h3>
-    </div>
+      <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tighter">
+        {value}
+      </h3>
+    </SpotlightCard>
   );
 }
 
 function GlassCard({ title, icon, children }) {
   return (
-    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 dark:border-slate-800 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
+    <SpotlightCard className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] hover:border-white/20 hover:-translate-y-0.5">
       <div className="flex items-center gap-2 mb-2">
         {icon}
-        <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{title}</p>
+        <p className="text-[11px] font-bold text-white/50 uppercase tracking-widest">
+          {title}
+        </p>
       </div>
       <div>{children}</div>
-    </div>
+    </SpotlightCard>
   );
 }
 
-function Insight({ text, icon, color = "slate" }) {
+function Insight({ text, color = "cyan" }) {
   const colorClasses = {
-    slate: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700",
-    amber: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30",
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/30",
-    rose: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-800/30",
-    blue: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30",
-    indigo: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/20 dark:text-indigo-400 dark:border-indigo-800/30",
+    cyan: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
+    indigo: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+    emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+    rose: "bg-rose-500/10 text-rose-300 border-rose-500/20"
   };
 
   return (
-    <div className={`flex items-center gap-2.5 px-3 py-2 w-full rounded-xl border ${colorClasses[color]} shadow-sm font-semibold text-xs sm:text-sm cursor-default transition-all hover:shadow-md`}>
-      <span className="text-sm">{icon}</span>
+    <div
+      className={`flex items-center gap-3 px-4 py-3.5 w-full rounded-xl border font-mono font-bold text-xs sm:text-sm transition-all hover:scale-[1.01] ${
+        colorClasses[color] || colorClasses.cyan
+      }`}
+    >
+      <span className="w-2 h-2 rounded-full bg-current shadow-[0_0_8px_currentColor]" />
       {text}
     </div>
   );
@@ -303,20 +560,21 @@ function Insight({ text, icon, color = "slate" }) {
 
 function SkeletonManagerDashboard() {
   return (
-    <div className="max-w-7xl mx-auto mt-6 space-y-5 px-4 pb-12 w-full">
-      <div className="h-20 sm:h-24 bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl w-full" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-24 bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl border border-slate-100 dark:border-slate-800" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="h-32 bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
-        <div className="h-32 bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="h-[300px] bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
-        <div className="h-[300px] bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
+    <div className="min-h-screen bg-[#030308] pt-8 px-4 pb-12">
+      <div className="max-w-7xl mx-auto space-y-6 w-full">
+        <div className="h-32 bg-white/[0.04] border border-white/[0.06] animate-pulse rounded-[2rem] w-full" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="h-32 bg-white/[0.04] border border-white/[0.06] animate-pulse rounded-3xl"
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="h-36 bg-white/[0.04] border border-white/[0.06] animate-pulse rounded-[1.75rem]" />
+          <div className="h-36 bg-white/[0.04] border border-white/[0.06] animate-pulse rounded-[1.75rem]" />
+        </div>
       </div>
     </div>
   );
