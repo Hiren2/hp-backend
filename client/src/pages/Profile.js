@@ -52,30 +52,118 @@ function SpotlightCard({
   );
 }
 
+// --- Pure-SVG Billionaire Luxury Emblem Generator ---
+const makeLuxuryAvatar = (bg1, bg2, accent1, accent2, shape) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="${bg1}"/>
+          <stop offset="1" stop-color="${bg2}"/>
+        </linearGradient>
+        <linearGradient id="ac" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+          <stop stop-color="${accent1}"/>
+          <stop offset="1" stop-color="${accent2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="60" fill="url(#bg)"/>
+      <circle cx="60" cy="60" r="54" stroke="url(#ac)" stroke-opacity="0.45" stroke-width="2.5"/>
+      ${shape}
+    </svg>`
+  )}`;
+
+const LUXURY_AVATARS = [
+  // 1. Royal Obsidian & Gold Crown
+  makeLuxuryAvatar(
+    "#141008",
+    "#05050A",
+    "#FDE047",
+    "#D97706",
+    `<path d="M30 76L36 44L50 58L60 36L70 58L84 44L90 76H30Z" fill="url(#ac)" fill-opacity="0.22" stroke="url(#ac)" stroke-width="3.5" stroke-linejoin="round"/><rect x="32" y="82" width="56" height="5" rx="2.5" fill="url(#ac)"/>`
+  ),
+  // 2. Cyber Cyan Prism
+  makeLuxuryAvatar(
+    "#06131F",
+    "#030308",
+    "#22D3EE",
+    "#38BDF8",
+    `<polygon points="60,24 92,60 60,96 28,60" fill="url(#ac)" fill-opacity="0.18" stroke="url(#ac)" stroke-width="3.5" stroke-linejoin="round"/><polygon points="60,40 76,60 60,80 44,60" fill="url(#ac)"/>`
+  ),
+  // 3. Fuchsia Nebula Hexagon
+  makeLuxuryAvatar(
+    "#19071F",
+    "#05030A",
+    "#E879F9",
+    "#A855F7",
+    `<polygon points="60,24 90,42 90,78 60,96 30,78 30,42" fill="url(#ac)" fill-opacity="0.18" stroke="url(#ac)" stroke-width="3.5"/><circle cx="60" cy="60" r="14" fill="url(#ac)"/>`
+  ),
+  // 4. Emerald Vault Shield
+  makeLuxuryAvatar(
+    "#051712",
+    "#030806",
+    "#34D399",
+    "#10B981",
+    `<path d="M60 25L88 37V61C88 78 75 90 60 95C45 90 32 78 32 61V37L60 25Z" fill="url(#ac)" fill-opacity="0.18" stroke="url(#ac)" stroke-width="3.5" stroke-linejoin="round"/><path d="M48 60L57 69L74 51" stroke="url(#ac)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+  ),
+  // 5. Platinum Monogram Star
+  makeLuxuryAvatar(
+    "#111521",
+    "#05060B",
+    "#FFFFFF",
+    "#94A3B8",
+    `<path d="M60 24L68 52L96 60L68 68L60 96L52 68L24 60L52 52L60 24Z" fill="url(#ac)" fill-opacity="0.22" stroke="url(#ac)" stroke-width="3" stroke-linejoin="round"/>`
+  ),
+  // 6. Crimson Eclipse Ring
+  makeLuxuryAvatar(
+    "#1C070E",
+    "#070305",
+    "#FB7185",
+    "#E11D48",
+    `<circle cx="60" cy="60" r="28" stroke="url(#ac)" stroke-width="4" fill="url(#ac)" fill-opacity="0.12"/><circle cx="60" cy="60" r="12" fill="url(#ac)"/>`
+  ),
+  // 7. Midnight Gold Infinity Crest
+  makeLuxuryAvatar(
+    "#120F07",
+    "#050508",
+    "#FBBF24",
+    "#F59E0B",
+    `<circle cx="46" cy="60" r="18" stroke="url(#ac)" stroke-width="4"/><circle cx="74" cy="60" r="18" stroke="url(#ac)" stroke-width="4"/>`
+  ),
+  // 8. Cyan-Fuchsia Dual Orbit
+  makeLuxuryAvatar(
+    "#070D1A",
+    "#13071B",
+    "#22D3EE",
+    "#E879F9",
+    `<ellipse cx="60" cy="60" rx="34" ry="14" transform="rotate(35 60 60)" stroke="url(#ac)" stroke-width="3.5"/><ellipse cx="60" cy="60" rx="34" ry="14" transform="rotate(-35 60 60)" stroke="url(#ac)" stroke-width="3.5"/><circle cx="60" cy="60" r="8" fill="#FFFFFF"/>`
+  ),
+  // 9. Titanium Minimalist Delta
+  makeLuxuryAvatar(
+    "#0D1117",
+    "#030407",
+    "#E2E8F0",
+    "#64748B",
+    `<polygon points="60,26 92,84 28,84" fill="url(#ac)" fill-opacity="0.16" stroke="url(#ac)" stroke-width="3.5" stroke-linejoin="round"/><polygon points="60,46 75,74 45,74" fill="url(#ac)"/>`
+  ),
+  // 10. Imperial Sapphire Core
+  makeLuxuryAvatar(
+    "#060D21",
+    "#03040B",
+    "#60A5FA",
+    "#818CF8",
+    `<rect x="34" y="34" width="52" height="52" rx="14" transform="rotate(45 60 60)" fill="url(#ac)" fill-opacity="0.18" stroke="url(#ac)" stroke-width="3.5"/><circle cx="60" cy="60" r="10" fill="#FFFFFF"/>`
+  )
+];
+
 export default function Profile() {
   const user = getUser();
   const { toast, showToast } = useToast();
 
+  // Preserves user's existing/default gender-based avatar until they choose a new one or upload
   const [name, setName] = useState(user?.name || "");
   const [image, setImage] = useState(user?.image || "");
   const [imageError, setImageError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  const avatarSeeds = [
-    "Felix",
-    "Aneka",
-    "Midnight",
-    "Jack",
-    "Luna",
-    "Oliver",
-    "Milo",
-    "Leo",
-    "Bella",
-    "Zoe"
-  ];
-  const avatars = avatarSeeds.map(
-    (seed) => `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`
-  );
 
   const initial = user?.name?.charAt(0)?.toUpperCase() || "U";
 
@@ -237,14 +325,14 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* AI Avatar Picker */}
+            {/* Luxury Emblem Picker */}
             <div className="mb-8 bg-black/40 rounded-3xl p-6 border border-white/[0.08]">
               <h3 className="text-xs font-mono font-bold text-white/55 uppercase tracking-[0.22em] mb-5 flex items-center gap-2">
-                <ImageIcon size={15} className="text-cyan-400" /> Choose an AI Avatar
+                <ImageIcon size={15} className="text-cyan-400" /> Choose a Luxury Emblem
               </h3>
 
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-3">
-                {avatars.map((url, i) => {
+                {LUXURY_AVATARS.map((url, i) => {
                   const isSelected = image === url;
                   return (
                     <motion.button
@@ -264,7 +352,7 @@ export default function Profile() {
                     >
                       <img
                         src={url}
-                        alt={`avatar-${i}`}
+                        alt={`emblem-${i + 1}`}
                         className="w-full h-full rounded-full bg-[#0B101D] border border-white/10"
                       />
                       {isSelected && (
@@ -279,7 +367,7 @@ export default function Profile() {
               </div>
 
               <p className="text-[11px] text-white/35 mt-4 font-medium">
-                Select an AI avatar above or click your profile picture to upload a custom image from your device.
+                Your current avatar stays active unless you pick a luxury emblem above or upload a custom photo.
               </p>
             </div>
 
