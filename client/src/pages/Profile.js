@@ -208,18 +208,41 @@ export default function Profile() {
     };
   };
 
+  const svgToPngBase64 = (svgDataUrl) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, 256, 256);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.onerror = reject;
+      img.src = svgDataUrl;
+    });
+
   const saveProfile = async () => {
     setIsSaving(true);
     try {
-      const res = await api.put("/auth/profile", { name, image });
+      let finalImage = image;
+
+      // Convert SVG emblem to crisp PNG Base64 so backend/Cloudinary accepts it cleanly
+      if (finalImage && finalImage.startsWith("data:image/svg+xml")) {
+        finalImage = await svgToPngBase64(finalImage);
+      }
+
+      const res = await api.put("/auth/profile", { name, image: finalImage });
       const updatedUserDB = res.data.user;
 
       localStorage.setItem("user", JSON.stringify(updatedUserDB));
+      setImage(updatedUserDB.image || finalImage);
 
       showToast("Profile Updated Successfully!", "success");
       window.dispatchEvent(new Event("userProfileUpdated"));
     } catch (err) {
-      console.error("DB SYNC ERROR:", err);
+      console.error("DB SYNC ERROR:", err.response?.data || err);
       showToast("Failed to update profile. Please try again.", "error");
     } finally {
       setIsSaving(false);
