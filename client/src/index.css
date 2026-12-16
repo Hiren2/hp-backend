@@ -2,66 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
+  background-color: #030308;
+  color: #ffffff;
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   font-family: system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell;
-  background: linear-gradient(to bottom right, #f8fafc, #eef2ff);
+    "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background-color: #030308;
 }
 
-
-
-
+/* Luxury Obsidian & Cyan Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent; 
+  background: #030308;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1; 
-  border-radius: 10px;
+  background: rgba(34, 211, 238, 0.28);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8; 
+  background: rgba(34, 211, 238, 0.55);
 }
-
-
-::selection {
-  background-color: #4f46e5; 
-  color: white;
-}
-::-moz-selection {
-  background-color: #4f46e5;
-  color: white;
-}
-
 
 .custom-scrollbar::-webkit-scrollbar {
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #e2e8f0; 
-  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1; 
+  background: rgba(34, 211, 238, 0.45);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
+/* Neon Cyan Text Selection */
+::selection {
+  background-color: rgba(34, 211, 238, 0.35);
+  color: #ecfeff;
+}
+::-moz-selection {
+  background-color: rgba(34, 211, 238, 0.35);
+  color: #ecfeff;
+}
 
+/* Preserved Utility Classes */
 .input {
-  @apply w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none;
+  @apply w-full bg-black/50 border border-white/10 text-white placeholder-white/30 p-3 rounded-xl focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all;
 }
-
 
 @keyframes slide-in {
   from {
@@ -78,7 +92,6 @@ body {
   animation: slide-in 0.35s ease-out;
 }
 
-
 .password-input::-ms-reveal,
 .password-input::-ms-clear {
   display: none;
@@ -86,4 +99,71 @@ body {
 
 .password-input::-webkit-credentials-auto-fill-button {
   display: none !important;
+}
+
+/* =========================================================
+   GLOBAL LUXURY MOBILE RESPONSIVE ENGINE (<= 640px)
+   ========================================================= */
+@media (max-width: 640px) {
+  /* Prevent iOS Safari auto-zoom when tapping inputs */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Keep massive Hero & CTA headings crisp without horizontal overflow */
+  h1 {
+    word-break: break-word;
+    line-height: 1.02 !important;
+  }
+
+  /* Fit floating AI Concierge / Chatbot cleanly on narrow phones */
+  .fixed.bottom-6.right-6 {
+    bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    right: 12px !important;
+    left: auto !important;
+  }
+
+  .fixed.bottom-6.right-6 > div {
+    width: calc(100vw - 24px) !important;
+    max-width: 390px !important;
+    height: min(76vh, 540px) !important;
+    border-radius: 1.5rem !important;
+  }
+
+  /* Safe bottom spacing for notched phones */
+  main {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  /* Keep modals scrollable and comfortably inside mobile viewport */
+  .fixed.inset-0 > div.relative {
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  /* Soften ultra-heavy blurs on mobile for smooth 60fps scrolling */
+  .blur-\[160px\],
+  .blur-\[180px\],
+  .blur-\[200px\] {
+    filter: blur(85px) !important;
+    opacity: 0.7;
+  }
+
+  /* Prevent Recharts from breaking mobile width */
+  .recharts-responsive-container {
+    max-width: 100% !important;
+  }
+}
+
+/* Ultra-Compact Phones (<= 380px) */
+@media (max-width: 380px) {
+  h1 {
+    font-size: 2.25rem !important;
+  }
+
+  h2 {
+    font-size: 1.65rem !important;
+  }
 }
