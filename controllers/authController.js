@@ -1,9 +1,8 @@
 const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
-const Notification = require("../models/Notification"); 
+const Notification = require("../models/Notification");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-
 
 const getSmartAvatar = (name, dob) => {
   try {
@@ -11,17 +10,17 @@ const getSmartAvatar = (name, dob) => {
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
     const m = today.getMonth() - birthDate.getMonth();
-    
+
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
 
-    let style = "avataaars"; 
+    let style = "avataaars";
 
     if (age < 18) {
-      style = "adventurer"; 
+      style = "adventurer";
     } else if (age > 45) {
-      style = "bottts-neutral"; 
+      style = "bottts-neutral";
     }
 
     return `https://api.dicebear.com/7.x/${style}/svg?seed=${encodeURIComponent(name)}`;
@@ -29,7 +28,6 @@ const getSmartAvatar = (name, dob) => {
     return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`;
   }
 };
-
 
 const register = async (req, res) => {
   try {
@@ -56,18 +54,17 @@ const register = async (req, res) => {
       email,
       password: hashedPassword,
       dob,
-      image: smartImage, 
+      image: smartImage,
     });
 
     await AuditLog.create({
       actor: user._id,
       actorRole: user.role,
       action: "USER_REGISTERED",
-      target: user._id, 
+      target: user._id,
       severity: "info",
     });
 
-    
     try {
       const systemAdmins = await User.find({ role: { $in: ["admin", "superadmin"] } });
       for (let admin of systemAdmins) {
@@ -76,7 +73,7 @@ const register = async (req, res) => {
           title: "New User Registered! 👤",
           message: `${name} (${email}) has just joined the platform.`,
           type: "NEW_USER_REGISTERED",
-          isRead: false
+          isRead: false,
         });
       }
     } catch (notifErr) {
@@ -90,7 +87,7 @@ const register = async (req, res) => {
         name,
         email,
         role: user.role,
-        image: user.image, 
+        image: user.image,
       },
     });
   } catch (err) {
@@ -98,7 +95,6 @@ const register = async (req, res) => {
     res.status(500).json({ message: "Register failed" });
   }
 };
-
 
 const login = async (req, res) => {
   try {
@@ -125,7 +121,7 @@ const login = async (req, res) => {
         actor: user._id,
         actorRole: user.role,
         action: "FAILED_LOGIN_ATTEMPT",
-        target: user._id, 
+        target: user._id,
         severity: "warning",
       });
 
@@ -150,11 +146,10 @@ const login = async (req, res) => {
       actor: user._id,
       actorRole: user.role,
       action: "USER_LOGIN",
-      target: user._id, 
+      target: user._id,
       severity: "info",
     });
 
-    
     if (user.role === "superadmin" || user.role === "admin") {
       try {
         await Notification.create({
@@ -162,7 +157,7 @@ const login = async (req, res) => {
           title: "Security Alert: New Login 🛡️",
           message: `Welcome back! You have successfully logged in with ${user.role} privileges.`,
           type: "SYSTEM_ALERT",
-          isRead: false
+          isRead: false,
         });
       } catch (notifErr) {
         console.error("Login notification failed:", notifErr);
@@ -176,7 +171,7 @@ const login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        image: user.image, 
+        image: user.image,
       },
     });
   } catch (err) {
@@ -184,7 +179,6 @@ const login = async (req, res) => {
     res.status(500).json({ message: "Login error" });
   }
 };
-
 
 const verifyDob = async (req, res) => {
   try {
@@ -207,15 +201,13 @@ const verifyDob = async (req, res) => {
   }
 };
 
-
 const resetPasswordWithDob = async (req, res) => {
   try {
     const { email, newPassword } = req.body;
 
     const user = await User.findOne({ email });
 
-    if (!user)
-      return res.status(400).json({ message: "User not found" });
+    if (!user) return res.status(400).json({ message: "User not found" });
 
     user.password = await bcrypt.hash(newPassword, 10);
 
@@ -225,7 +217,7 @@ const resetPasswordWithDob = async (req, res) => {
       actor: user._id,
       actorRole: user.role,
       action: "PASSWORD_RESET",
-      target: user._id, 
+      target: user._id,
       severity: "warning",
     });
 
@@ -237,7 +229,6 @@ const resetPasswordWithDob = async (req, res) => {
     });
   }
 };
-
 
 const getWishlist = async (req, res) => {
   try {
@@ -253,7 +244,6 @@ const getWishlist = async (req, res) => {
   }
 };
 
-
 const toggleWishlist = async (req, res) => {
   try {
     if (!req.user) return res.status(401).json({ message: "Not authenticated" });
@@ -267,7 +257,7 @@ const toggleWishlist = async (req, res) => {
     const isLiked = user.wishlist.includes(serviceId);
 
     if (isLiked) {
-      user.wishlist = user.wishlist.filter(id => id.toString() !== serviceId.toString());
+      user.wishlist = user.wishlist.filter((id) => id.toString() !== serviceId.toString());
     } else {
       user.wishlist.push(serviceId);
     }
@@ -276,39 +266,37 @@ const toggleWishlist = async (req, res) => {
 
     res.json({
       message: isLiked ? "Removed from wishlist" : "Added to wishlist",
-      wishlist: user.wishlist
+      wishlist: user.wishlist,
     });
-
   } catch (err) {
     console.error("TOGGLE WISHLIST ERROR:", err);
     res.status(500).json({ message: "Failed to update wishlist" });
   }
 };
 
-
 const updateProfile = async (req, res) => {
   try {
     if (!req.user) return res.status(401).json({ message: "Not authenticated" });
-    
+
     const { name, image } = req.body;
     const user = await User.findById(req.user._id);
-    
+
     if (!user) return res.status(404).json({ message: "User not found" });
 
     if (name) user.name = name;
-    if (image) user.image = image;
+    if (image !== undefined) user.image = image;
 
-    await user.save();
+    await user.save({ validateBeforeSave: false });
 
-    res.json({ 
-      message: "Profile updated successfully in DB", 
-      user: { 
-        id: user._id, 
-        name: user.name, 
-        email: user.email, 
-        role: user.role, 
-        image: user.image 
-      } 
+    res.json({
+      message: "Profile updated successfully in DB",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        image: user.image,
+      },
     });
   } catch (err) {
     console.error("UPDATE PROFILE ERROR:", err);
@@ -316,18 +304,21 @@ const updateProfile = async (req, res) => {
   }
 };
 
-
 const changePassword = async (req, res) => {
   try {
     if (!req.user) return res.status(401).json({ message: "Not authenticated" });
 
     if (req.user.role === "user") {
-      return res.status(403).json({ message: "Users must use the 'Forgot Password' link on the login page." });
+      return res.status(403).json({
+        message: "Users must use the 'Forgot Password' link on the login page.",
+      });
     }
 
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) {
-      return res.status(400).json({ message: "Please provide both current and new passwords" });
+      return res.status(400).json({
+        message: "Please provide both current and new passwords",
+      });
     }
 
     const user = await User.findById(req.user._id);
@@ -348,7 +339,7 @@ const changePassword = async (req, res) => {
         action: "PASSWORD_CHANGED",
         target: user._id,
         severity: "info",
-        details: `${user.role} updated their account security credentials.`
+        details: `${user.role} updated their account security credentials.`,
       });
     } catch (logErr) {
       console.error("Audit log error ignored:", logErr.message);
@@ -366,8 +357,8 @@ module.exports = {
   login,
   verifyDob,
   resetPasswordWithDob,
-  getWishlist,    
+  getWishlist,
   toggleWishlist,
   updateProfile,
-  changePassword
+  changePassword,
 };
