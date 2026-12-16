@@ -1,20 +1,19 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import api from "../api/api";
-import { 
-  Bell, 
-  CheckCheck, 
-  ShoppingBag, 
-  Settings, 
-  User, 
-  Lock, 
-  Zap, 
+import {
+  Bell,
+  CheckCheck,
+  ShoppingBag,
+  Zap,
   Clock,
   Inbox,
   Package,
   Truck,
   CheckCircle,
   X,
-  Trash2
+  Trash2,
+  Sparkles
 } from "lucide-react";
 
 export default function NotificationBell() {
@@ -29,7 +28,7 @@ export default function NotificationBell() {
     try {
       const res = await api.get("/notifications");
       if (!isUpdating) {
-        setNotifications(res.data);
+        setNotifications(res.data || []);
       }
     } catch (err) {
       console.error("FETCH ERROR:", err);
@@ -54,51 +53,45 @@ export default function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const markAllRead = async () => {
     try {
       setIsUpdating(true);
       const res = await api.put("/notifications/read-all");
-      
+
       if (res.data?.data) {
         setNotifications(res.data.data);
       } else {
-        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       }
-      
+
       setTimeout(() => {
         setIsUpdating(false);
       }, 500);
-
     } catch (err) {
       console.error("MARK READ ERROR:", err);
       setIsUpdating(false);
     }
   };
 
-  // 🔥 NEW: Individual Delete Logic (Optimistic UI Update)
   const deleteNotification = async (id, e) => {
-    e.stopPropagation(); // Prevents click from marking it as read
-    
-    // Optimistic remove for FAANG-like speed
+    e.stopPropagation();
+
     const prevNotifications = [...notifications];
-    setNotifications(prev => prev.filter(n => n._id !== id));
+    setNotifications((prev) => prev.filter((n) => n._id !== id));
 
     try {
       await api.delete(`/notifications/${id}`);
     } catch (err) {
       console.error("DELETE ERROR:", err);
-      // Revert if API fails
       setNotifications(prevNotifications);
     }
   };
 
-  // 🔥 NEW: Clear All Logic
   const clearAllNotifications = async () => {
     try {
       setIsUpdating(true);
-      // Sequentially delete all notifications currently in state
       for (const n of notifications) {
         await api.delete(`/notifications/${n._id}`);
       }
@@ -112,23 +105,51 @@ export default function NotificationBell() {
   };
 
   const getIcon = (type = "") => {
-    const act = (type || "").toUpperCase(); 
-    const style = "p-1.5 rounded-lg";
-    
-    if (act.includes("ORDER_CREATED")) 
-      return <div className={`${style} bg-emerald-50 text-emerald-600`}><ShoppingBag size={16} /></div>;
-    if (act.includes("APPROVED")) 
-      return <div className={`${style} bg-blue-50 text-blue-600`}><CheckCircle size={16} /></div>;
-    if (act.includes("SHIPPED")) 
-      return <div className={`${style} bg-indigo-50 text-indigo-600`}><Truck size={16} /></div>;
-    if (act.includes("DELIVERED")) 
-      return <div className={`${style} bg-emerald-50 text-emerald-600`}><Package size={16} /></div>;
-    if (act.includes("NEW_ORDER")) 
-      return <div className={`${style} bg-amber-50 text-amber-600`}><Inbox size={16} /></div>;
-    if (act.includes("REJECTED") || act.includes("SUSPENDED")) 
-      return <div className={`${style} bg-rose-50 text-rose-600`}><X size={16} /></div>;
-    
-    return <div className={`${style} bg-slate-50 text-slate-600`}><Zap size={16} /></div>;
+    const act = (type || "").toUpperCase();
+    const base = "p-2 rounded-xl border shrink-0";
+
+    if (act.includes("ORDER_CREATED"))
+      return (
+        <div className={`${base} bg-emerald-500/15 border-emerald-400/30 text-emerald-300`}>
+          <ShoppingBag size={15} />
+        </div>
+      );
+    if (act.includes("APPROVED"))
+      return (
+        <div className={`${base} bg-cyan-500/15 border-cyan-400/30 text-cyan-300`}>
+          <CheckCircle size={15} />
+        </div>
+      );
+    if (act.includes("SHIPPED"))
+      return (
+        <div className={`${base} bg-fuchsia-500/15 border-fuchsia-400/30 text-fuchsia-300`}>
+          <Truck size={15} />
+        </div>
+      );
+    if (act.includes("DELIVERED"))
+      return (
+        <div className={`${base} bg-emerald-500/15 border-emerald-400/30 text-emerald-300`}>
+          <Package size={15} />
+        </div>
+      );
+    if (act.includes("NEW_ORDER"))
+      return (
+        <div className={`${base} bg-amber-500/15 border-amber-400/30 text-amber-300`}>
+          <Inbox size={15} />
+        </div>
+      );
+    if (act.includes("REJECTED") || act.includes("SUSPENDED"))
+      return (
+        <div className={`${base} bg-rose-500/15 border-rose-400/30 text-rose-300`}>
+          <X size={15} />
+        </div>
+      );
+
+    return (
+      <div className={`${base} bg-white/[0.06] border-white/15 text-cyan-300`}>
+        <Zap size={15} />
+      </div>
+    );
   };
 
   const timeAgo = (date) => {
@@ -144,121 +165,170 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      
-      <button
+      {/* Luxury Obsidian Bell Trigger */}
+      <motion.button
+        whileTap={{ scale: 0.92 }}
         onClick={() => setOpen(!open)}
-        className={`relative p-2 rounded-xl transition-all duration-300 hover:bg-slate-100 dark:hover:bg-slate-800 group ${open ? 'bg-slate-100 dark:bg-slate-800' : ''}`}
+        aria-label="Notifications"
+        className={`relative p-2.5 rounded-xl border transition-all duration-300 group ${
+          open
+            ? "bg-cyan-500/15 border-cyan-400/40 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.25)]"
+            : "bg-white/[0.03] border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.08] hover:border-white/20"
+        }`}
       >
-        <Bell size={22} className={`text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors ${unreadCount > 0 ? 'animate-wiggle' : ''}`} />
+        <Bell
+          size={19}
+          className={`transition-transform duration-300 group-hover:scale-110 ${
+            unreadCount > 0 ? "text-cyan-300" : ""
+          }`}
+        />
 
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex h-4 w-4">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-4 w-4 bg-rose-500 text-[10px] text-white font-bold items-center justify-center">
-              {unreadCount}
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 left-0 top-0" />
+            <span className="relative inline-flex rounded-full h-4 min-w-[16px] px-1 bg-gradient-to-r from-rose-500 to-fuchsia-500 text-[9px] text-white font-black items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.7)]">
+              {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           </span>
         )}
-      </button>
+      </motion.button>
 
-      {open && (
-        <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-[0_15px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_15px_50px_rgba(0,0,0,0.5)] rounded-[1.5rem] border border-slate-100 dark:border-slate-800 z-50 overflow-hidden animate-fadeIn">
-          
-          <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm tracking-tight flex items-center gap-2">
-              Notifications 
-              <span className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-full text-[10px] font-black">
-                {notifications.length}
-              </span>
-            </h3>
+      {/* Luxury Animated Dropdown Panel */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.95, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 8, scale: 0.96, filter: "blur(6px)" }}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className="fixed sm:absolute right-3 sm:right-0 top-[70px] sm:top-auto sm:mt-3 w-[calc(100vw-24px)] sm:w-[400px] bg-[#080B14]/95 backdrop-blur-3xl shadow-[0_25px_90px_rgba(0,0,0,0.92)] rounded-[1.75rem] border border-white/15 z-50 overflow-hidden"
+          >
+            {/* Top Neon Accent Line */}
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500 z-20" />
 
-            <div className="flex items-center gap-3">
+            {/* Header */}
+            <div className="flex justify-between items-center px-5 py-4 border-b border-white/[0.08] bg-white/[0.02]">
+              <div className="flex items-center gap-2.5">
+                <Sparkles size={14} className="text-cyan-400" />
+                <h3 className="font-black text-white text-xs uppercase tracking-[0.2em]">
+                  Alerts
+                </h3>
+                <span className="bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 px-2 py-0.5 rounded-full text-[10px] font-mono font-black">
+                  {notifications.length}
+                </span>
+              </div>
+
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors"
+                  className="text-[10px] font-mono font-black uppercase tracking-wider text-cyan-300 hover:text-white flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 rounded-lg border border-cyan-500/25 transition-all"
                 >
-                  <CheckCheck size={14} /> Mark all read
+                  <CheckCheck size={13} /> Mark all read
                 </button>
               )}
             </div>
-          </div>
 
-          <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
-            {notifications.length === 0 ? (
-              <div className="py-16 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
-                <Inbox size={48} className="opacity-20 mb-3" />
-                <p className="text-sm font-bold text-slate-600 dark:text-slate-300">All caught up!</p>
-                <p className="text-[11px] font-medium mt-1">No new notifications found.</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-50 dark:divide-slate-800/50">
-                {notifications.map((n) => (
-                  <div
-                    key={n._id}
-                    className={`flex gap-4 px-5 py-4 transition-all duration-300 group cursor-default relative overflow-hidden ${
-                      !n.isRead
-                        ? "bg-indigo-50/40 dark:bg-indigo-900/10 hover:bg-indigo-50/60 dark:hover:bg-indigo-900/20"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800/30"
-                    }`}
-                  >
-                    {/* Unread Indicator Bar */}
-                    {!n.isRead && (
-                       <div className="absolute left-0 top-0 h-full w-1 bg-indigo-500"></div>
-                    )}
-
-                    <div className="shrink-0 group-hover:scale-110 transition-transform duration-300">
-                      {getIcon(n.type)}
-                    </div>
-
-                    <div className="flex-1 min-w-0 pr-6">
-                      <p className={`text-sm tracking-tight capitalize leading-snug mb-1 ${!n.isRead ? "text-slate-900 dark:text-white font-bold" : "text-slate-600 dark:text-slate-300 font-medium"}`}>
-                        {n.title || (n.type || "Update").replace(/_/g, " ").toLowerCase()}
-                      </p>
-                      
-                      <p className={`text-[11px] line-clamp-2 mb-2 ${!n.isRead ? "text-slate-600 dark:text-slate-400 font-medium" : "text-slate-500 dark:text-slate-500"}`}>
-                        {n.message}
-                      </p>
-
-                      <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                        <Clock size={10} />
-                        {timeAgo(n.createdAt)}
-                      </div>
-                    </div>
-
-                    {/* 🔥 Delete Button (Appears on Hover) */}
-                    <button 
-                      onClick={(e) => deleteNotification(n._id, e)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white dark:bg-slate-800 text-slate-300 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-sm border border-slate-100 dark:border-slate-700"
-                      title="Delete Notification"
-                    >
-                      <X size={14} />
-                    </button>
-
+            {/* Notification List */}
+            <div className="max-h-[390px] overflow-y-auto custom-scrollbar">
+              {notifications.length === 0 ? (
+                <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center mb-4">
+                    <Inbox size={28} className="text-white/25" />
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  <p className="text-sm font-black text-white tracking-tight">
+                    All Caught Up
+                  </p>
+                  <p className="text-xs text-white/40 font-medium mt-1">
+                    No new notifications in your feed.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  <AnimatePresence mode="popLayout">
+                    {notifications.map((n) => (
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 30, height: 0 }}
+                        transition={{ duration: 0.22 }}
+                        key={n._id}
+                        className={`flex gap-3.5 px-5 py-4 transition-all duration-200 group relative overflow-hidden ${
+                          !n.isRead
+                            ? "bg-cyan-500/[0.06] hover:bg-cyan-500/[0.1]"
+                            : "hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        {/* Glowing Unread Indicator */}
+                        {!n.isRead && (
+                          <div className="absolute left-0 top-0 h-full w-[3px] bg-gradient-to-b from-cyan-400 to-fuchsia-400 shadow-[0_0_12px_#22d3ee]" />
+                        )}
 
-          <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between">
-            <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-              End of alerts
-            </p>
-            {notifications.length > 0 && (
-              <button 
-                onClick={clearAllNotifications}
-                disabled={isUpdating}
-                className="text-[10px] font-bold text-slate-400 hover:text-rose-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
-              >
-                <Trash2 size={12} /> Clear All
-              </button>
-            )}
-          </div>
+                        <div className="group-hover:scale-105 transition-transform duration-200 mt-0.5">
+                          {getIcon(n.type)}
+                        </div>
 
-        </div>
-      )}
+                        <div className="flex-1 min-w-0 pr-7">
+                          <p
+                            className={`text-xs sm:text-sm tracking-tight capitalize leading-snug mb-1 ${
+                              !n.isRead
+                                ? "text-white font-black"
+                                : "text-white/75 font-bold"
+                            }`}
+                          >
+                            {n.title ||
+                              (n.type || "Update").replace(/_/g, " ").toLowerCase()}
+                          </p>
 
+                          <p
+                            className={`text-[11px] line-clamp-2 mb-2 leading-relaxed ${
+                              !n.isRead
+                                ? "text-white/65 font-medium"
+                                : "text-white/40"
+                            }`}
+                          >
+                            {n.message}
+                          </p>
+
+                          <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-white/35">
+                            <Clock size={10} className="text-cyan-400/70" />
+                            {timeAgo(n.createdAt)}
+                          </div>
+                        </div>
+
+                        {/* Individual Delete Button */}
+                        <button
+                          onClick={(e) => deleteNotification(n._id, e)}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 bg-white/[0.04] hover:bg-rose-500/20 text-white/35 hover:text-rose-400 border border-white/10 hover:border-rose-500/35 rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                          title="Delete Notification"
+                        >
+                          <X size={13} />
+                        </button>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-white/[0.08] bg-black/50 flex items-center justify-between">
+              <p className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-[0.2em]">
+                Live Feed
+              </p>
+              {notifications.length > 0 && (
+                <button
+                  onClick={clearAllNotifications}
+                  disabled={isUpdating}
+                  className="text-[10px] font-mono font-black text-white/45 hover:text-rose-400 uppercase tracking-widest flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                >
+                  <Trash2 size={12} /> Clear All
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
