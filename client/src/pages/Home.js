@@ -35,7 +35,9 @@ import {
   Globe,
   Terminal,
   Lock,
-  Sparkles
+  Sparkles,
+  GitBranch,
+  Radio
 } from "lucide-react";
 
 // --- Framer Motion Variants ---
@@ -243,7 +245,10 @@ function LuxuryCursorLayer() {
 
     const onClick = (e) => {
       const id = Date.now() + Math.random();
-      setRipples((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
+      setRipples((prev) => [
+        ...prev.slice(-4),
+        { id, x: e.clientX, y: e.clientY }
+      ]);
       setTimeout(() => {
         setRipples((prev) => prev.filter((r) => r.id !== id));
       }, 700);
@@ -259,13 +264,11 @@ function LuxuryCursorLayer() {
 
   return (
     <div className="fixed inset-0 z-[5] pointer-events-none overflow-hidden">
-      {/* Smooth Ambient Spotlight Following Mouse */}
       <motion.div
         style={{ x: smoothX, y: smoothY }}
         className="hidden md:block fixed -top-[220px] -left-[220px] w-[440px] h-[440px] rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.11)_0%,rgba(217,70,239,0.05)_40%,transparent_72%)] blur-2xl"
       />
 
-      {/* Luxury Click Ripples */}
       <AnimatePresence>
         {ripples.map((r) => (
           <motion.span
@@ -363,7 +366,11 @@ function Tilt3DStage({ children, className = "" }) {
 }
 
 // --- 5. Stripe-Style Spotlight Glass Card ---
-function SpotlightCard({ children, className = "", glowColor = "rgba(34,211,238,0.16)" }) {
+function SpotlightCard({
+  children,
+  className = "",
+  glowColor = "rgba(34,211,238,0.16)"
+}) {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState(false);
 
@@ -388,6 +395,318 @@ function SpotlightCard({ children, className = "", glowColor = "rgba(34,211,238,
       />
       <div className="relative z-10">{children}</div>
     </div>
+  );
+}
+
+// --- 6. Live Animated 4-Tier Workflow Handoff Graph (Relay-Style) ---
+function LiveWorkflowOrchestrator({ onOpenDemo }) {
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % 4);
+    }, 2200);
+    return () => clearInterval(timer);
+  }, []);
+
+  const nodes = [
+    {
+      step: "01",
+      role: "CLIENT NODE",
+      action: "Order #HP-4092 Placed",
+      meta: "UPI + GST Validated • 18ms",
+      color: "cyan",
+      icon: <User size={18} />
+    },
+    {
+      step: "02",
+      role: "MANAGER NODE",
+      action: "Workflow Approved",
+      meta: "State/City Guard Passed • 31ms",
+      color: "fuchsia",
+      icon: <Users size={18} />
+    },
+    {
+      step: "03",
+      role: "ADMIN ENGINE",
+      action: "Aggregation Synced",
+      meta: "MongoDB Pipeline (-40% latency)",
+      color: "emerald",
+      icon: <LineChart size={18} />
+    },
+    {
+      step: "04",
+      role: "SUPERADMIN VAULT",
+      action: "Audit Trail Sealed",
+      meta: "JWT + Immutable Log • 12ms",
+      color: "rose",
+      icon: <Key size={18} />
+    }
+  ];
+
+  const liveEvents = [
+    { time: "09:14:02", tag: "order.created", detail: "Client checkout #HP-4092 verified", ms: "18 ms" },
+    { time: "09:14:03", tag: "rbac.guard", detail: "Manager role token authenticated", ms: "11 ms" },
+    { time: "09:14:04", tag: "gemini.nlp", detail: "ServiceBot answered SLA query (0 errors)", ms: "42 ms" },
+    { time: "09:14:05", tag: "audit.sealed", detail: "SuperAdmin immutable entry committed", ms: "12 ms" }
+  ];
+
+  return (
+    <section className="py-24 sm:py-32 relative z-10">
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="grid lg:grid-cols-12 gap-12 items-center">
+          {/* Left Narrative */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em]">
+              <Radio size={12} className="animate-pulse" /> Automated Handoffs
+            </div>
+
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.94]">
+              THE HANDOFFS <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-emerald-400">
+                RUN THEMSELVES.
+              </span>
+            </h2>
+
+            <p className="text-white/55 text-base sm:text-lg leading-relaxed">
+              Every order, approval, notification, and audit event flows seamlessly across 4 isolated tiers—with zero manual glue code and zero data bleed.
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <MagneticButton
+                onClick={onOpenDemo}
+                className="px-7 py-3.5 rounded-full bg-white text-black font-black text-xs uppercase tracking-widest hover:bg-cyan-300 transition-colors inline-flex items-center gap-2"
+              >
+                Test Live Handoffs <ArrowRight size={15} />
+              </MagneticButton>
+            </div>
+          </div>
+
+          {/* Right Live Node Graph + Stream */}
+          <div className="lg:col-span-7">
+            <SpotlightCard
+              glowColor="rgba(34,211,238,0.14)"
+              className="bg-[#070A14]/90 backdrop-blur-3xl rounded-[2rem] border border-white/[0.1] p-6 sm:p-8 shadow-[0_30px_100px_rgba(0,0,0,0.9)]"
+            >
+              {/* Top Bar */}
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-6">
+                <div className="flex items-center gap-2.5 text-xs font-mono text-white/70">
+                  <GitBranch size={15} className="text-cyan-400" />
+                  <span>hp_orchestrator / 4-tier-pipeline</span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-mono font-bold text-emerald-300">
+                  4 NODES • LIVE
+                </span>
+              </div>
+
+              {/* Animated Node Grid */}
+              <div className="grid sm:grid-cols-2 gap-4 relative mb-6">
+                {nodes.map((node, idx) => {
+                  const isCurrent = activeStep === idx;
+                  const t = ROLE_THEMES[node.color];
+                  return (
+                    <motion.div
+                      key={node.step}
+                      animate={{
+                        scale: isCurrent ? 1.02 : 1,
+                        borderColor: isCurrent
+                          ? "rgba(34,211,238,0.55)"
+                          : "rgba(255,255,255,0.08)"
+                      }}
+                      transition={{ duration: 0.35 }}
+                      className={`p-4 rounded-2xl border relative overflow-hidden transition-colors ${
+                        isCurrent ? "bg-white/[0.06]" : "bg-black/40"
+                      }`}
+                    >
+                      {isCurrent && (
+                        <motion.div
+                          layoutId="workflowPulseBar"
+                          className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400"
+                        />
+                      )}
+                      <div className="flex items-center justify-between mb-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-black px-2 py-0.5 rounded-md border ${t.badge}`}
+                        >
+                          {node.icon} {node.role}
+                        </span>
+                        <span className="text-[10px] font-mono text-white/30">
+                          {node.step}
+                        </span>
+                      </div>
+                      <p className="text-sm font-black text-white tracking-tight">
+                        {node.action}
+                      </p>
+                      <p className="text-[11px] font-mono text-white/45 mt-1">
+                        {node.meta}
+                      </p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Live Latency Stream */}
+              <div className="bg-black/60 rounded-2xl border border-white/[0.07] p-4 space-y-2 font-mono text-[11px]">
+                {liveEvents.map((ev, i) => (
+                  <div
+                    key={i}
+                    className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg transition-colors ${
+                      activeStep === i
+                        ? "bg-cyan-500/10 text-white"
+                        : "text-white/45"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 truncate pr-2">
+                      <span className="text-white/30">{ev.time}</span>
+                      <span className="text-cyan-300 font-bold">{ev.tag}</span>
+                      <span className="truncate hidden sm:inline">{ev.detail}</span>
+                    </div>
+                    <span className="text-emerald-400 shrink-0 font-bold">
+                      {ev.ms}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </SpotlightCard>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// --- 7. Live Telemetry & Circular Gauge Section (Video 00:20 Style) ---
+function LiveTelemetrySection() {
+  const hourlyBars = [
+    { hr: "09:00", val: 58 },
+    { hr: "11:00", val: 76 },
+    { hr: "13:00", val: 64 },
+    { hr: "15:00", val: 92 },
+    { hr: "17:00", val: 85 },
+    { hr: "19:00", val: 72 },
+    { hr: "21:00", val: 88 }
+  ];
+
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const progressOffset = circumference - (99.9 / 100) * circumference;
+
+  return (
+    <section className="py-24 sm:py-32 relative z-10 border-t border-white/[0.06] bg-white/[0.01]">
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
+          <div>
+            <p className="text-xs font-mono font-bold uppercase tracking-[0.28em] text-emerald-400 mb-3">
+              Production Telemetry
+            </p>
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter">
+              A DAY, SEEN FROM{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-emerald-400">
+                H&P CORE.
+              </span>
+            </h2>
+          </div>
+          <p className="text-white/45 text-sm max-w-md font-medium leading-relaxed">
+            Real-time MongoDB aggregation pipelines and resilient Gemini NLP fallbacks keep enterprise operations fast and predictable under load.
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-6">
+          {/* Hourly Activity Bar Chart */}
+          <SpotlightCard
+            glowColor="rgba(52,211,153,0.12)"
+            className="lg:col-span-8 bg-[#070A14]/90 border border-white/[0.09] rounded-[2rem] p-6 sm:p-8 flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-white/40">
+                  API Throughput • Live Cluster
+                </p>
+                <h3 className="text-xl font-black text-white mt-1">
+                  Automated Workflow Resolution
+                </h3>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[10px] font-mono font-bold">
+                -40% QUERY LATENCY
+              </span>
+            </div>
+
+            <div className="grid grid-cols-7 gap-3 sm:gap-5 items-end h-52 pt-4">
+              {hourlyBars.map((b, i) => (
+                <div key={b.hr} className="flex flex-col items-center gap-3 h-full justify-end">
+                  <div className="w-full bg-white/[0.04] rounded-xl h-full flex items-end overflow-hidden border border-white/[0.06] p-1">
+                    <motion.div
+                      initial={{ height: 0 }}
+                      whileInView={{ height: `${b.val}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.9, delay: i * 0.08, ease: "easeOut" }}
+                      className="w-full rounded-lg bg-gradient-to-t from-cyan-500/40 via-cyan-400/80 to-emerald-300 shadow-[0_0_20px_rgba(34,211,238,0.25)]"
+                    />
+                  </div>
+                  <span className="text-[10px] font-mono text-white/40">
+                    {b.hr}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </SpotlightCard>
+
+          {/* Glowing Circular Uptime Ring */}
+          <SpotlightCard
+            glowColor="rgba(34,211,238,0.16)"
+            className="lg:col-span-4 bg-[#070A14]/90 border border-white/[0.09] rounded-[2rem] p-6 sm:p-8 flex flex-col items-center justify-center text-center"
+          >
+            <div className="relative w-36 h-36 flex items-center justify-center mb-5">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeWidth="8"
+                  fill="none"
+                />
+                <motion.circle
+                  cx="60"
+                  cy="60"
+                  r={radius}
+                  stroke="url(#uptimeGrad)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={circumference}
+                  initial={{ strokeDashoffset: circumference }}
+                  whileInView={{ strokeDashoffset: progressOffset }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.5, ease: "easeOut" }}
+                />
+                <defs>
+                  <linearGradient id="uptimeGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#22D3EE" />
+                    <stop offset="100%" stopColor="#34D399" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-3xl font-black text-white tracking-tighter">
+                  99.9%
+                </span>
+                <span className="text-[9px] font-mono uppercase tracking-widest text-emerald-400">
+                  Uptime SLA
+                </span>
+              </div>
+            </div>
+
+            <h3 className="text-lg font-black text-white">
+              Zero-Downtime Architecture
+            </h3>
+            <p className="text-xs text-white/45 mt-2 leading-relaxed max-w-xs">
+              Local RegEx fallback keeps AI support online even during external API rate limits.
+            </p>
+          </SpotlightCard>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -467,7 +786,10 @@ export default function Home() {
               className="relative overflow-hidden bg-white text-black px-5 sm:px-6 py-2.5 rounded-full font-black text-xs uppercase tracking-widest transition-shadow hover:shadow-[0_0_30px_rgba(34,211,238,0.45)] group"
             >
               <span className="relative z-10 flex items-center gap-2">
-                <Globe size={14} className="group-hover:rotate-180 transition-transform duration-700" />
+                <Globe
+                  size={14}
+                  className="group-hover:rotate-180 transition-transform duration-700"
+                />
                 Live Sandbox
               </span>
               <div className="absolute inset-0 bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -579,21 +901,42 @@ export default function Home() {
 
                     <div className="flex-1 flex flex-col gap-5 justify-center">
                       {[
-                        { label: "Super Admin Override", pct: "96%", grad: "from-cyan-500/50 to-cyan-300" },
-                        { label: "Admin Metrics Pipeline", pct: "84%", grad: "from-fuchsia-500/50 to-fuchsia-300" },
-                        { label: "Manager Approval Sync", pct: "72%", grad: "from-blue-500/50 to-indigo-300" },
-                        { label: "Client Storefront Throughput", pct: "91%", grad: "from-emerald-500/50 to-teal-300" }
+                        {
+                          label: "Super Admin Override",
+                          pct: "96%",
+                          grad: "from-cyan-500/50 to-cyan-300"
+                        },
+                        {
+                          label: "Admin Metrics Pipeline",
+                          pct: "84%",
+                          grad: "from-fuchsia-500/50 to-fuchsia-300"
+                        },
+                        {
+                          label: "Manager Approval Sync",
+                          pct: "72%",
+                          grad: "from-blue-500/50 to-indigo-300"
+                        },
+                        {
+                          label: "Client Storefront Throughput",
+                          pct: "91%",
+                          grad: "from-emerald-500/50 to-teal-300"
+                        }
                       ].map((bar, idx) => (
                         <div key={idx}>
                           <div className="flex justify-between text-[11px] font-mono text-white/60 mb-1.5">
                             <span>{bar.label}</span>
-                            <span className="text-white font-bold">{bar.pct}</span>
+                            <span className="text-white font-bold">
+                              {bar.pct}
+                            </span>
                           </div>
                           <div className="w-full h-2.5 bg-white/[0.05] rounded-full overflow-hidden">
                             <motion.div
                               initial={{ width: 0 }}
                               whileInView={{ width: bar.pct }}
-                              transition={{ duration: 1.3, delay: 0.25 + idx * 0.15 }}
+                              transition={{
+                                duration: 1.3,
+                                delay: 0.25 + idx * 0.15
+                              }}
                               className={`h-full rounded-full bg-gradient-to-r ${bar.grad}`}
                             />
                           </div>
@@ -614,13 +957,18 @@ export default function Home() {
                     className="absolute -bottom-6 -left-10 bg-[#05070E]/90 backdrop-blur-xl border border-cyan-400/30 px-5 py-4 rounded-2xl flex items-center gap-4 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
                   >
                     <div className="w-11 h-11 rounded-xl bg-cyan-500/15 flex items-center justify-center border border-cyan-400/30">
-                      <Activity className="text-cyan-300 animate-pulse" size={22} />
+                      <Activity
+                        className="text-cyan-300 animate-pulse"
+                        size={22}
+                      />
                     </div>
                     <div>
                       <div className="text-[10px] text-white/45 uppercase tracking-widest font-bold">
                         4-Tier Isolation
                       </div>
-                      <div className="text-xl font-black text-white">100% Active</div>
+                      <div className="text-xl font-black text-white">
+                        100% Active
+                      </div>
                     </div>
                   </motion.div>
                 </motion.div>
@@ -702,9 +1050,15 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="p-6 font-mono text-xs sm:text-sm leading-relaxed text-white/75 space-y-2.5">
-                    <p className="text-emerald-400">{">"} Initializing Gemini NLP ServiceBot...</p>
-                    <p className="text-white/50">{">"} Authenticating role context [CLIENT_NODE]</p>
-                    <p className="text-cyan-300">{">"} Pipeline status: 200 OK (Fallback Armed)</p>
+                    <p className="text-emerald-400">
+                      {">"} Initializing Gemini NLP ServiceBot...
+                    </p>
+                    <p className="text-white/50">
+                      {">"} Authenticating role context [CLIENT_NODE]
+                    </p>
+                    <p className="text-cyan-300">
+                      {">"} Pipeline status: 200 OK (Fallback Armed)
+                    </p>
                     <div className="mt-3 p-4 rounded-xl bg-black/60 border border-fuchsia-500/20 text-fuchsia-200">
                       {"{"}
                       <br />
@@ -788,17 +1142,29 @@ export default function Home() {
                 <div className="relative w-[340px] h-[340px] flex items-center justify-center">
                   <motion.div
                     animate={{ rotate: 360 }}
-                    transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
+                    transition={{
+                      duration: 22,
+                      repeat: Infinity,
+                      ease: "linear"
+                    }}
                     className="absolute inset-0 rounded-full border border-dashed border-indigo-400/50"
                   />
                   <motion.div
                     animate={{ rotate: -360 }}
-                    transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+                    transition={{
+                      duration: 16,
+                      repeat: Infinity,
+                      ease: "linear"
+                    }}
                     className="absolute inset-6 rounded-full border-2 border-purple-500/40 shadow-[0_0_45px_rgba(129,140,248,0.25)]"
                   />
                   <motion.div
                     animate={{ scale: [1, 1.08, 1] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                    transition={{
+                      duration: 4,
+                      repeat: Infinity,
+                      ease: "easeInOut"
+                    }}
                     className="w-28 h-28 bg-indigo-500/20 rounded-full flex items-center justify-center border border-indigo-300/60 shadow-[0_0_60px_rgba(129,140,248,0.6)] backdrop-blur-md"
                   >
                     <Database size={36} className="text-white" />
@@ -895,20 +1261,40 @@ export default function Home() {
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
                   </div>
                   {[
-                    { tag: "SUPERADMIN", msg: "Policy override verified", time: "0.2s ago" },
-                    { tag: "ADMIN", msg: "User role elevated securely", time: "1.4s ago" },
-                    { tag: "MANAGER", msg: "Order #4092 approved", time: "3.1s ago" },
-                    { tag: "AGGREGATOR", msg: "Dashboard query (-40% latency)", time: "5.0s ago" }
+                    {
+                      tag: "SUPERADMIN",
+                      msg: "Policy override verified",
+                      time: "0.2s ago"
+                    },
+                    {
+                      tag: "ADMIN",
+                      msg: "User role elevated securely",
+                      time: "1.4s ago"
+                    },
+                    {
+                      tag: "MANAGER",
+                      msg: "Order #4092 approved",
+                      time: "3.1s ago"
+                    },
+                    {
+                      tag: "AGGREGATOR",
+                      msg: "Dashboard query (-40% latency)",
+                      time: "5.0s ago"
+                    }
                   ].map((log, i) => (
                     <div
                       key={i}
                       className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] font-mono text-xs"
                     >
                       <div>
-                        <span className="text-rose-400 font-bold mr-2">[{log.tag}]</span>
+                        <span className="text-rose-400 font-bold mr-2">
+                          [{log.tag}]
+                        </span>
                         <span className="text-white/75">{log.msg}</span>
                       </div>
-                      <span className="text-white/35 text-[10px]">{log.time}</span>
+                      <span className="text-white/35 text-[10px]">
+                        {log.time}
+                      </span>
                     </div>
                   ))}
                 </motion.div>
@@ -940,8 +1326,37 @@ export default function Home() {
         </div>
       </div>
 
+      {/* NEW: Live Animated 4-Tier Workflow Handoff Graph (Relay-Style) */}
+      <LiveWorkflowOrchestrator onOpenDemo={() => setDemoOpen(true)} />
+
+      {/* NEW: Luminous Kinetic Statement Banner */}
+      <section className="py-24 sm:py-32 relative z-10 overflow-hidden border-y border-white/[0.06]">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(34,211,238,0.12),transparent_70%)] pointer-events-none" />
+        <div className="max-w-5xl mx-auto px-6 text-center relative z-10">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-[0.3em] text-cyan-300 mb-6">
+            Engineering Philosophy
+          </p>
+          <motion.h2
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7 }}
+            className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-white/90"
+          >
+            Most enterprise portals break under{" "}
+            <span className="text-white/30">manual handoffs.</span>{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400">
+              H&P Solutions automates the entire stack.
+            </span>
+          </motion.h2>
+        </div>
+      </section>
+
       {/* Feature Grid with Mouse-Tracking Spotlight Cards */}
-      <div id="expertise-section" className="py-28 sm:py-36 relative z-10 scroll-mt-20">
+      <div
+        id="expertise-section"
+        className="py-28 sm:py-36 relative z-10 scroll-mt-20"
+      >
         <div className="max-w-[1400px] mx-auto px-6">
           <div className="mb-20 md:flex justify-between items-end">
             <div>
@@ -963,7 +1378,7 @@ export default function Home() {
               num="01"
               icon={<Code size={26} />}
               title="White-Label Ready"
-              desc="Instant branded storefront deployment with high-conversion checkout flows."
+              desc="Instant branded storefront deployment with high-conversion UPI/Card checkout flows."
             />
             <UltraCard
               num="02"
@@ -986,6 +1401,9 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {/* NEW: Live Telemetry & Circular Gauge Section */}
+      <LiveTelemetrySection />
 
       {/* Holographic Core Blueprint & Tech Bento */}
       <div className="py-28 sm:py-36 relative z-10 bg-white/[0.015] border-y border-white/[0.06] backdrop-blur-xl">
@@ -1061,7 +1479,12 @@ export default function Home() {
               <span className="font-black text-3xl text-white">4.9</span>
               <div className="flex gap-1">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Star key={i} size={16} className="text-amber-400" fill="#FBBF24" />
+                  <Star
+                    key={i}
+                    size={16}
+                    className="text-amber-400"
+                    fill="#FBBF24"
+                  />
                 ))}
               </div>
             </div>
@@ -1118,13 +1541,22 @@ export default function Home() {
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center text-xs font-bold uppercase tracking-widest text-white/35">
           <div>H&P Solutions © {new Date().getFullYear()} • Enterprise MERN</div>
           <div className="flex gap-8 mt-4 md:mt-0">
-            <button onClick={() => setDemoOpen(true)} className="hover:text-cyan-300 transition-colors">
+            <button
+              onClick={() => setDemoOpen(true)}
+              className="hover:text-cyan-300 transition-colors"
+            >
               Sandbox
             </button>
-            <button onClick={() => setPrivacyOpen(true)} className="hover:text-white transition-colors">
+            <button
+              onClick={() => setPrivacyOpen(true)}
+              className="hover:text-white transition-colors"
+            >
               Privacy
             </button>
-            <button onClick={() => setTermsOpen(true)} className="hover:text-white transition-colors">
+            <button
+              onClick={() => setTermsOpen(true)}
+              className="hover:text-white transition-colors"
+            >
               Terms
             </button>
           </div>
@@ -1256,7 +1688,9 @@ function UltraCard({ num, icon, title, desc }) {
           {num}
         </div>
       </div>
-      <h3 className="text-2xl font-black mb-3 uppercase tracking-tight">{title}</h3>
+      <h3 className="text-2xl font-black mb-3 uppercase tracking-tight">
+        {title}
+      </h3>
       <p className="text-white/45 text-sm font-medium leading-relaxed">{desc}</p>
     </SpotlightCard>
   );
@@ -1288,7 +1722,9 @@ function BentoBox({ icon, title, subtitle, bg }) {
         <div className="mb-4 p-3.5 rounded-2xl bg-black/50 border border-white/10 group-hover:scale-110 transition-transform duration-300">
           {icon}
         </div>
-        <h3 className="text-3xl font-black uppercase tracking-tighter">{title}</h3>
+        <h3 className="text-3xl font-black uppercase tracking-tighter">
+          {title}
+        </h3>
         <p className="text-white/45 text-[10px] font-black uppercase tracking-widest mt-2">
           {subtitle}
         </p>
@@ -1341,7 +1777,9 @@ function HoloCard({ icon, title, badge, desc, onClick, theme }) {
       />
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-6">
-          <div className={`${t.icon} group-hover:scale-110 transition-all duration-300`}>
+          <div
+            className={`${t.icon} group-hover:scale-110 transition-all duration-300`}
+          >
             {icon}
           </div>
           <span
@@ -1353,7 +1791,9 @@ function HoloCard({ icon, title, badge, desc, onClick, theme }) {
         <h4 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-white/75 group-hover:text-white transition-colors mb-2">
           {title}
         </h4>
-        <p className="text-white/40 text-sm font-medium leading-relaxed">{desc}</p>
+        <p className="text-white/40 text-sm font-medium leading-relaxed">
+          {desc}
+        </p>
       </div>
 
       {/* Laser Scan Effect */}
@@ -1380,7 +1820,9 @@ function Modal({ title, children, close }) {
         exit={{ opacity: 0, y: 20, scale: 0.96 }}
         className="bg-[#090B14] p-8 sm:p-10 border border-white/15 max-w-lg w-full relative z-10 rounded-3xl shadow-2xl"
       >
-        <h2 className="font-black text-3xl uppercase tracking-tighter mb-5">{title}</h2>
+        <h2 className="font-black text-3xl uppercase tracking-tighter mb-5">
+          {title}
+        </h2>
         <div className="text-white/60 font-medium leading-relaxed mb-8 text-sm sm:text-base">
           {children}
         </div>
