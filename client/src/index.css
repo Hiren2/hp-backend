@@ -14,6 +14,7 @@ body,
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
 }
 
 body {
@@ -101,6 +102,13 @@ body {
   display: none !important;
 }
 
+/* Instant Smooth Vertical Scroll on Hero Swiper */
+.custom-swiper,
+.custom-swiper .swiper-wrapper,
+.custom-swiper .swiper-slide {
+  touch-action: pan-y !important;
+}
+
 /* =========================================================
    GLOBAL LUXURY MOBILE RESPONSIVE ENGINE (<= 640px)
    ========================================================= */
@@ -112,10 +120,27 @@ body {
     font-size: 16px !important;
   }
 
-  /* Keep massive Hero & CTA headings crisp without horizontal overflow */
-  h1 {
-    word-break: break-word;
-    line-height: 1.02 !important;
+  /* Fix Home Hero: Keep badge cleanly below floating pill navbar */
+  .custom-swiper .swiper-slide > div {
+    padding-top: 7.5rem !important;
+    padding-bottom: 3rem !important;
+    justify-content: center !important;
+  }
+
+  .custom-swiper h1 {
+    font-size: 2.75rem !important;
+    line-height: 0.96 !important;
+    word-break: normal !important;
+  }
+
+  /* Fix Dashboard & Inner Page Headers (No broken words like SY STE M) */
+  main h1 {
+    flex-wrap: wrap !important;
+    font-size: 1.55rem !important;
+    line-height: 1.2 !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    gap: 0.5rem !important;
   }
 
   /* Fit floating AI Concierge / Chatbot cleanly on narrow phones */
@@ -159,11 +184,11 @@ body {
 
 /* Ultra-Compact Phones (<= 380px) */
 @media (max-width: 380px) {
-  h1 {
+  .custom-swiper h1 {
     font-size: 2.25rem !important;
   }
 
-  h2 {
-    font-size: 1.65rem !important;
+  main h1 {
+    font-size: 1.35rem !important;
   }
 }
