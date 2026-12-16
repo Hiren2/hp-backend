@@ -32,15 +32,16 @@ import {
   KeyRound,
   Star,
   BarChart3,
-  FileText
+  FileText,
+  Sparkles
 } from "lucide-react";
 
-// --- Luxury Pure-Code SVG Brand Emblem (No White Box) ---
+// --- Luxury Pure-Code SVG Brand Emblem ---
 function BrandLogo({ size = "md" }) {
   const dim = size === "sm" ? "w-9 h-9" : "w-10 h-10";
   return (
     <div
-      className={`relative ${dim} rounded-xl bg-[#0B101D] border border-cyan-400/35 flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(34,211,238,0.22)] group-hover:border-cyan-300/70 group-hover:shadow-[0_0_32px_rgba(34,211,238,0.4)] transition-all duration-500 shrink-0`}
+      className={`relative ${dim} rounded-xl bg-[#0B101D] border border-cyan-400/35 flex items-center justify-center overflow-hidden shadow-[0_0_24px_rgba(34,211,238,0.22)] group-hover:border-cyan-300/70 group-hover:shadow-[0_0_32px_rgba(34,211,238,0.45)] transition-all duration-500 shrink-0`}
     >
       <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-transparent to-fuchsia-500/25 opacity-80 group-hover:opacity-100 transition-opacity" />
       <svg
@@ -50,7 +51,14 @@ function BrandLogo({ size = "md" }) {
         className="w-6 h-6 relative z-10"
       >
         <defs>
-          <linearGradient id="hp_lux_grad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <linearGradient
+            id="hp_lux_grad"
+            x1="4"
+            y1="4"
+            x2="36"
+            y2="36"
+            gradientUnits="userSpaceOnUse"
+          >
             <stop stopColor="#22D3EE" />
             <stop offset="0.55" stopColor="#FFFFFF" />
             <stop offset="1" stopColor="#E879F9" />
@@ -75,6 +83,105 @@ function BrandLogo({ size = "md" }) {
   );
 }
 
+// --- Framer Motion Variants for Staggered Luxury Sidebar ---
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.045,
+      delayChildren: 0.08
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, x: -18 },
+  visible: {
+    opacity: 1,
+    x: 0,
+    transition: { type: "spring", stiffness: 320, damping: 26 }
+  }
+};
+
+// --- Reusable Luxury Sidebar Link ---
+function SidebarItem({
+  to,
+  icon,
+  label,
+  badge,
+  badgeColor = "cyan",
+  forceActive = false,
+  onClick
+}) {
+  const badgeStyles = {
+    cyan: "bg-cyan-500/20 text-cyan-300 border-cyan-400/35",
+    rose: "bg-rose-500/20 text-rose-300 border-rose-400/35"
+  };
+
+  return (
+    <motion.div variants={itemVariants}>
+      <NavLink to={to} onClick={onClick} className="block focus:outline-none">
+        {({ isActive }) => {
+          const active = isActive || forceActive;
+          return (
+            <motion.div
+              whileHover={{ x: 4 }}
+              whileTap={{ scale: 0.98 }}
+              className={`relative flex items-center justify-between px-3.5 py-3 rounded-2xl transition-all duration-300 group overflow-hidden border ${
+                active
+                  ? "bg-gradient-to-r from-cyan-500/15 via-cyan-400/[0.06] to-fuchsia-500/10 text-white border-cyan-400/35 shadow-[0_8px_30px_rgba(34,211,238,0.12)]"
+                  : "bg-transparent text-white/55 border-transparent hover:bg-white/[0.04] hover:border-white/[0.08] hover:text-white"
+              }`}
+            >
+              {/* Glowing Left Active Bar */}
+              {active && (
+                <motion.span
+                  layoutId="sidebarActiveGlow"
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gradient-to-b from-cyan-300 via-white to-fuchsia-400 shadow-[0_0_12px_#22d3ee]"
+                />
+              )}
+
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300 border ${
+                    active
+                      ? "bg-cyan-400/15 border-cyan-400/35 text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.25)]"
+                      : "bg-white/[0.03] border-white/[0.06] text-white/45 group-hover:text-cyan-300 group-hover:border-white/15 group-hover:bg-white/[0.06]"
+                  }`}
+                >
+                  {icon}
+                </span>
+                <span className="text-[13px] font-bold tracking-wide truncate">
+                  {label}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {badge !== undefined && badge !== null && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ${badgeStyles[badgeColor]}`}
+                  >
+                    {badge}
+                  </span>
+                )}
+                <ChevronRight
+                  size={15}
+                  className={`transition-all duration-300 ${
+                    active
+                      ? "text-cyan-300 translate-x-0.5"
+                      : "text-white/20 group-hover:text-white/60 group-hover:translate-x-1"
+                  }`}
+                />
+              </div>
+            </motion.div>
+          );
+        }}
+      </NavLink>
+    </motion.div>
+  );
+}
+
 export default function Layout() {
   const [user, setUser] = useState(getUser());
   const { cartCount } = useCart();
@@ -83,7 +190,6 @@ export default function Layout() {
   const location = useLocation();
   const [wishlistCount, setWishlistCount] = useState(0);
 
-  // Enforce Obsidian Dark Mode globally so child pages & dark: utilities never flash white
   useEffect(() => {
     document.documentElement.classList.add("dark");
     document.body.style.backgroundColor = "#030308";
@@ -140,11 +246,19 @@ export default function Layout() {
   const isDashboardActive = (role) => {
     if (role === "user") return ["/", "", "/dashboard"].includes(normalizedPath);
     if (role === "manager")
-      return ["/manager", "/manager/dashboard", "/manager/stats"].includes(normalizedPath);
+      return ["/manager", "/manager/dashboard", "/manager/stats"].includes(
+        normalizedPath
+      );
     if (role === "admin")
-      return ["/admin", "/admin/dashboard", "/admin/stats"].includes(normalizedPath);
+      return ["/admin", "/admin/dashboard", "/admin/stats"].includes(
+        normalizedPath
+      );
     if (role === "superadmin")
-      return ["/superadmin", "/superadmin/dashboard", "/superadmin/stats"].includes(normalizedPath);
+      return [
+        "/superadmin",
+        "/superadmin/dashboard",
+        "/superadmin/stats"
+      ].includes(normalizedPath);
     return false;
   };
 
@@ -187,20 +301,26 @@ export default function Layout() {
             <NavLink
               to="/dashboard"
               className={({ isActive }) =>
-                `${navBase} ${isActive || isDashboardActive("user") ? navActive : navInactive}`
+                `${navBase} ${
+                  isActive || isDashboardActive("user") ? navActive : navInactive
+                }`
               }
             >
               <Home size={15} /> Dashboard
             </NavLink>
             <NavLink
               to="/services"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <ShoppingCart size={15} /> Services
             </NavLink>
             <NavLink
               to="/wishlist"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Heart size={15} className="text-rose-400" /> Wishlist
               {wishlistCount > 0 && (
@@ -211,7 +331,9 @@ export default function Layout() {
             </NavLink>
             <NavLink
               to="/cart"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Package size={15} /> Cart
               <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px]">
@@ -220,7 +342,9 @@ export default function Layout() {
             </NavLink>
             <NavLink
               to="/my-orders"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <ClipboardList size={15} /> Orders
             </NavLink>
@@ -232,14 +356,20 @@ export default function Layout() {
             <NavLink
               to="/manager/dashboard"
               className={({ isActive }) =>
-                `${navBase} ${isActive || isDashboardActive("manager") ? navActive : navInactive}`
+                `${navBase} ${
+                  isActive || isDashboardActive("manager")
+                    ? navActive
+                    : navInactive
+                }`
               }
             >
               <BarChart3 size={15} /> Dashboard
             </NavLink>
             <NavLink
               to="/manager/orders"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <ClipboardList size={15} /> Manage Orders
             </NavLink>
@@ -251,32 +381,42 @@ export default function Layout() {
             <NavLink
               to="/admin/dashboard"
               className={({ isActive }) =>
-                `${navBase} ${isActive || isDashboardActive("admin") ? navActive : navInactive}`
+                `${navBase} ${
+                  isActive || isDashboardActive("admin") ? navActive : navInactive
+                }`
               }
             >
               <BarChart3 size={15} /> Stats
             </NavLink>
             <NavLink
               to="/admin/services"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Settings size={15} /> Services
             </NavLink>
             <NavLink
               to="/admin/orders"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <ClipboardList size={15} /> Orders
             </NavLink>
             <NavLink
               to="/admin/managers"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Users size={15} /> Users
             </NavLink>
             <NavLink
               to="/admin/reviews"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Star size={15} className="text-amber-400" /> Feedback
             </NavLink>
@@ -289,7 +429,9 @@ export default function Layout() {
               to="/superadmin/dashboard"
               className={({ isActive }) =>
                 `${navBase} ${
-                  isActive || isDashboardActive("superadmin") ? navActive : navInactive
+                  isActive || isDashboardActive("superadmin")
+                    ? navActive
+                    : navInactive
                 }`
               }
             >
@@ -297,13 +439,17 @@ export default function Layout() {
             </NavLink>
             <NavLink
               to="/superadmin/manage-roles"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <Users size={15} /> Manage Admins
             </NavLink>
             <NavLink
               to="/superadmin/audit-logs"
-              className={({ isActive }) => `${navBase} ${isActive ? navActive : navInactive}`}
+              className={({ isActive }) =>
+                `${navBase} ${isActive ? navActive : navInactive}`
+              }
             >
               <FileText size={15} /> Logs
             </NavLink>
@@ -314,163 +460,131 @@ export default function Layout() {
     }
   };
 
-  // Sidebar Item Styles
-  const sidebarBase =
-    "flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all duration-300 group border border-transparent";
-  const sidebarActive =
-    "bg-cyan-500/10 text-cyan-300 border-cyan-500/25 shadow-[0_0_20px_rgba(34,211,238,0.1)]";
-  const sidebarInactive =
-    "text-white/50 hover:bg-white/[0.04] hover:text-white hover:border-white/[0.06]";
-
   const renderSidebarNav = () => {
+    const close = () => setOpen(false);
     switch (userRole) {
       case "user":
         return (
           <>
-            <NavLink
+            <SidebarItem
               to="/dashboard"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `${sidebarBase} ${
-                  isActive || isDashboardActive("user") ? sidebarActive : sidebarInactive
-                }`
-              }
-            >
-              <Home size={18} className="group-hover:scale-110 transition-transform" /> Dashboard
-            </NavLink>
-            <NavLink
+              icon={<Home size={16} />}
+              label="Dashboard"
+              forceActive={isDashboardActive("user")}
+              onClick={close}
+            />
+            <SidebarItem
               to="/services"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ShoppingCart size={18} className="group-hover:scale-110 transition-transform" /> Services
-            </NavLink>
-            <NavLink
+              icon={<ShoppingCart size={16} />}
+              label="Services Marketplace"
+              onClick={close}
+            />
+            <SidebarItem
               to="/wishlist"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <Heart size={18} className="group-hover:scale-110 transition-transform text-rose-400" />
-              Saved Items {wishlistCount > 0 && `(${wishlistCount})`}
-            </NavLink>
-            <NavLink
+              icon={<Heart size={16} className="text-rose-400" />}
+              label="Saved Items"
+              badge={wishlistCount > 0 ? wishlistCount : null}
+              badgeColor="rose"
+              onClick={close}
+            />
+            <SidebarItem
               to="/cart"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <Package size={18} className="group-hover:scale-110 transition-transform" /> Cart ({cartCount})
-            </NavLink>
-            <NavLink
+              icon={<Package size={16} />}
+              label="Service Cart"
+              badge={cartCount}
+              badgeColor="cyan"
+              onClick={close}
+            />
+            <SidebarItem
               to="/my-orders"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ClipboardList size={18} className="group-hover:scale-110 transition-transform" /> My Orders
-            </NavLink>
+              icon={<ClipboardList size={16} />}
+              label="My Orders"
+              onClick={close}
+            />
           </>
         );
       case "manager":
         return (
           <>
-            <NavLink
+            <SidebarItem
               to="/manager/dashboard"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `${sidebarBase} ${
-                  isActive || isDashboardActive("manager") ? sidebarActive : sidebarInactive
-                }`
-              }
-            >
-              <Home size={18} className="group-hover:scale-110 transition-transform" /> Manager Dashboard
-            </NavLink>
-            <NavLink
+              icon={<Home size={16} />}
+              label="Manager Dashboard"
+              forceActive={isDashboardActive("manager")}
+              onClick={close}
+            />
+            <SidebarItem
               to="/manager/orders"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ClipboardList size={18} className="group-hover:scale-110 transition-transform" /> Assigned Orders
-            </NavLink>
+              icon={<ClipboardList size={16} />}
+              label="Assigned Orders"
+              onClick={close}
+            />
           </>
         );
       case "admin":
         return (
           <>
-            <NavLink
+            <SidebarItem
               to="/admin/dashboard"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `${sidebarBase} ${
-                  isActive || isDashboardActive("admin") ? sidebarActive : sidebarInactive
-                }`
-              }
-            >
-              <BarChart3 size={18} className="group-hover:scale-110 transition-transform" /> Admin Stats
-            </NavLink>
-            <NavLink
+              icon={<BarChart3 size={16} />}
+              label="Admin Stats"
+              forceActive={isDashboardActive("admin")}
+              onClick={close}
+            />
+            <SidebarItem
               to="/admin/services"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <Settings size={18} className="group-hover:scale-110 transition-transform" /> Manage Services
-            </NavLink>
-            <NavLink
+              icon={<Settings size={16} />}
+              label="Manage Services"
+              onClick={close}
+            />
+            <SidebarItem
               to="/admin/orders"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ClipboardList size={18} className="group-hover:scale-110 transition-transform" /> All Orders
-            </NavLink>
-            <NavLink
+              icon={<ClipboardList size={16} />}
+              label="All Orders"
+              onClick={close}
+            />
+            <SidebarItem
               to="/admin/managers"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <Users size={18} className="group-hover:scale-110 transition-transform" /> Manage Users
-            </NavLink>
-            <NavLink
+              icon={<Users size={16} />}
+              label="Manage Users"
+              onClick={close}
+            />
+            <SidebarItem
               to="/admin/reviews"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <Star size={18} className="group-hover:scale-110 transition-transform text-amber-400" /> Feedback Hub
-            </NavLink>
-            <NavLink
+              icon={<Star size={16} className="text-amber-400" />}
+              label="Feedback Hub"
+              onClick={close}
+            />
+            <SidebarItem
               to="/admin/system-activity"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ShieldAlert size={18} className="group-hover:scale-110 transition-transform" /> System Activity
-            </NavLink>
+              icon={<ShieldAlert size={16} />}
+              label="System Activity"
+              onClick={close}
+            />
           </>
         );
       case "superadmin":
         return (
           <>
-            <NavLink
+            <SidebarItem
               to="/superadmin/dashboard"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `${sidebarBase} ${
-                  isActive || isDashboardActive("superadmin") ? sidebarActive : sidebarInactive
-                }`
-              }
-            >
-              <Home size={18} className="group-hover:scale-110 transition-transform" /> Super Dashboard
-            </NavLink>
-            <NavLink
+              icon={<Home size={16} />}
+              label="Super Dashboard"
+              forceActive={isDashboardActive("superadmin")}
+              onClick={close}
+            />
+            <SidebarItem
               to="/superadmin/manage-roles"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ShieldCheck size={18} className="group-hover:scale-110 transition-transform" /> Manage Admins
-            </NavLink>
-            <NavLink
+              icon={<ShieldCheck size={16} />}
+              label="Manage Admins"
+              onClick={close}
+            />
+            <SidebarItem
               to="/superadmin/audit-logs"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) => `${sidebarBase} ${isActive ? sidebarActive : sidebarInactive}`}
-            >
-              <ShieldAlert size={18} className="group-hover:scale-110 transition-transform" /> Global Audit Logs
-            </NavLink>
+              icon={<ShieldAlert size={16} />}
+              label="Global Audit Logs"
+              onClick={close}
+            />
           </>
         );
       default:
@@ -482,14 +596,19 @@ export default function Layout() {
     <div className="min-h-screen flex flex-col bg-[#030308] text-white font-sans selection:bg-cyan-500/40 selection:text-cyan-100">
       {/* Luxury Obsidian Glass Header */}
       <header className="bg-[#060913]/85 backdrop-blur-2xl border-b border-white/[0.07] px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-[0_12px_40px_rgba(0,0,0,0.75)]">
+        {/* Subtle Top Shimmer Hairline */}
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent pointer-events-none" />
+
         <div className="flex items-center gap-3">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => setOpen(true)}
-            className="p-2.5 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] text-white/75 hover:text-white rounded-xl transition-all shrink-0"
+            className="p-2.5 bg-white/[0.03] hover:bg-cyan-500/15 border border-white/[0.08] hover:border-cyan-400/40 text-white/75 hover:text-cyan-300 rounded-xl transition-all shrink-0"
             aria-label="Open menu"
           >
             <Menu size={20} />
-          </button>
+          </motion.button>
 
           <div
             className="flex items-center gap-3 cursor-pointer shrink-0 group"
@@ -512,7 +631,7 @@ export default function Layout() {
           {renderTopNav()}
         </nav>
 
-        {/* Right Controls (No Light Mode Toggle) */}
+        {/* Right Controls */}
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07] text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
@@ -521,169 +640,199 @@ export default function Layout() {
 
           <NotificationBell />
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.94 }}
             onClick={() => setOpen(true)}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-black flex items-center justify-center font-black cursor-pointer shadow-[0_0_20px_rgba(34,211,238,0.25)] transition-all hover:scale-105 border border-cyan-400/40 overflow-hidden bg-gradient-to-br from-cyan-400 to-fuchsia-400 shrink-0"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-black flex items-center justify-center font-black cursor-pointer shadow-[0_0_22px_rgba(34,211,238,0.28)] border border-cyan-400/45 overflow-hidden bg-gradient-to-br from-cyan-400 to-fuchsia-400 shrink-0"
             aria-label="Open profile drawer"
           >
             {profileImage ? (
-              <img src={profileImage} alt="Profile" className="w-full h-full object-cover" />
+              <img
+                src={profileImage}
+                alt="Profile"
+                className="w-full h-full object-cover"
+              />
             ) : (
               initial
             )}
-          </button>
+          </motion.button>
         </div>
       </header>
 
-      {/* Luxury Obsidian Slide-Over Sidebar */}
+      {/* Multi-Billion Obsidian Command Sidebar */}
       <AnimatePresence>
         {open && (
           <>
+            {/* Frosted Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
               className="fixed inset-0 bg-black/75 backdrop-blur-md z-40"
               onClick={() => setOpen(false)}
             />
 
+            {/* Floating Glass Drawer */}
             <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 260, damping: 28 }}
-              className="fixed inset-y-0 left-0 w-[285px] sm:w-80 bg-[#070A14]/95 backdrop-blur-3xl border-r border-white/[0.08] shadow-[20px_0_60px_rgba(0,0,0,0.9)] z-50 flex flex-col"
+              initial={{ x: "-105%", opacity: 0.5 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: "-105%", opacity: 0.5 }}
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 32,
+                mass: 0.9
+              }}
+              className="fixed inset-y-2.5 left-2.5 w-[290px] sm:w-[320px] bg-[#070A14]/95 backdrop-blur-3xl rounded-[2rem] border border-white/[0.1] shadow-[20px_0_80px_rgba(0,0,0,0.95)] z-50 flex flex-col overflow-hidden"
             >
-              {/* Drawer Header */}
-              <div className="p-5 sm:p-6 flex items-center justify-between border-b border-white/[0.07]">
-                <div className="flex items-center gap-3 group">
-                  <BrandLogo size="sm" />
-                  <span className="font-black text-lg text-white tracking-tight">
-                    H&P<span className="text-cyan-400">.</span>Solutions
-                  </span>
-                </div>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="p-2 bg-white/[0.04] hover:bg-white/[0.1] rounded-full text-white/50 hover:text-white transition-colors"
-                >
-                  <X size={18} />
-                </button>
+              {/* Ambient Drawer Glows & Grid */}
+              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff04_1px,transparent_1px),linear-gradient(to_bottom,#ffffff04_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] opacity-60" />
+                <div className="absolute -top-20 -right-20 w-56 h-56 bg-cyan-500/15 rounded-full blur-[70px]" />
+                <div className="absolute -bottom-24 -left-20 w-56 h-56 bg-fuchsia-500/15 rounded-full blur-[70px]" />
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500" />
               </div>
 
-              {/* User Profile Card */}
-              <div className="p-5">
-                <div className="bg-white/[0.03] rounded-2xl p-4 border border-white/[0.08] relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/15 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2" />
+              {/* Drawer Header */}
+              <div className="relative z-10 px-5 pt-5 pb-4 flex items-center justify-between border-b border-white/[0.07]">
+                <div
+                  className="flex items-center gap-3 group cursor-pointer"
+                  onClick={() => {
+                    setOpen(false);
+                    navigate("/dashboard");
+                  }}
+                >
+                  <BrandLogo size="sm" />
+                  <div>
+                    <span className="font-black text-base text-white tracking-tight block leading-none">
+                      H&P<span className="text-cyan-400">.</span>Solutions
+                    </span>
+                    <span className="text-[9px] font-mono uppercase tracking-[0.22em] text-cyan-300/70 flex items-center gap-1 mt-1">
+                      <Sparkles size={9} /> Command Deck
+                    </span>
+                  </div>
+                </div>
+
+                <motion.button
+                  whileHover={{ rotate: 90, scale: 1.05 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setOpen(false)}
+                  className="p-2 bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] rounded-xl text-white/55 hover:text-white transition-colors"
+                  aria-label="Close menu"
+                >
+                  <X size={17} />
+                </motion.button>
+              </div>
+
+              {/* Executive Identity Card (Clickable -> Profile) */}
+              <div className="relative z-10 p-4">
+                <motion.div
+                  whileHover={{ scale: 1.015 }}
+                  whileTap={{ scale: 0.985 }}
+                  onClick={() => {
+                    setOpen(false);
+                    navigate("/profile");
+                  }}
+                  className="cursor-pointer bg-gradient-to-br from-white/[0.05] via-white/[0.02] to-cyan-500/[0.05] rounded-2xl p-3.5 border border-white/[0.09] hover:border-cyan-400/35 transition-all relative overflow-hidden group"
+                >
                   <div className="flex items-center gap-3.5 relative z-10">
-                    <div className="w-12 h-12 shrink-0 rounded-full text-black flex items-center justify-center font-black text-lg border border-cyan-400/40 overflow-hidden bg-gradient-to-br from-cyan-400 to-fuchsia-400">
-                      {profileImage ? (
-                        <img
-                          src={profileImage}
-                          alt="Profile"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        initial
-                      )}
+                    <div className="relative shrink-0">
+                      <div className="w-12 h-12 rounded-full text-black flex items-center justify-center font-black text-lg border-2 border-cyan-400/50 shadow-[0_0_20px_rgba(34,211,238,0.3)] overflow-hidden bg-gradient-to-br from-cyan-400 to-fuchsia-400">
+                        {profileImage ? (
+                          <img
+                            src={profileImage}
+                            alt="Profile"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          initial
+                        )}
+                      </div>
+                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#070A14] shadow-[0_0_8px_#34d399]" />
                     </div>
-                    <div className="overflow-hidden">
-                      <p className="font-extrabold text-white capitalize text-base leading-tight truncate">
+
+                    <div className="overflow-hidden flex-1">
+                      <p className="font-black text-white capitalize text-sm leading-tight truncate group-hover:text-cyan-300 transition-colors">
                         {user?.name}
                       </p>
-                      <span className="text-[10px] font-mono font-black uppercase tracking-widest text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-md mt-1.5 inline-block border border-cyan-500/30">
+                      <p className="text-[11px] text-white/40 truncate mt-0.5">
+                        {user?.email}
+                      </p>
+                      <span className="text-[9px] font-mono font-black uppercase tracking-[0.2em] text-cyan-300 bg-cyan-500/15 px-2 py-0.5 rounded-md mt-1.5 inline-block border border-cyan-500/30">
                         {user?.role}
                       </span>
                     </div>
+
+                    <ChevronRight
+                      size={16}
+                      className="text-white/25 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all shrink-0"
+                    />
                   </div>
-                </div>
+                </motion.div>
               </div>
 
-              {/* Navigation Links */}
-              <div className="px-4 space-y-1.5 flex-1 overflow-y-auto pb-6">
-                <p className="text-[10px] font-mono font-black text-white/30 uppercase tracking-[0.22em] ml-3 mb-2.5 mt-1">
-                  Main Menu
+              {/* Staggered Navigation List */}
+              <motion.div
+                variants={listVariants}
+                initial="hidden"
+                animate="visible"
+                className="relative z-10 px-3.5 space-y-1 flex-1 overflow-y-auto custom-scrollbar pb-6"
+              >
+                <p className="text-[9px] font-mono font-black text-white/30 uppercase tracking-[0.26em] ml-3 mb-2 mt-1">
+                  Navigation
                 </p>
 
                 {renderSidebarNav()}
 
                 {userRole === "user" && (
                   <>
-                    <div className="my-5 border-t border-white/[0.06] mx-3" />
-                    <p className="text-[10px] font-mono font-black text-white/30 uppercase tracking-[0.22em] ml-3 mb-2.5">
-                      Help & Support
+                    <div className="my-4 border-t border-white/[0.06] mx-2" />
+                    <p className="text-[9px] font-mono font-black text-white/30 uppercase tracking-[0.26em] ml-3 mb-2">
+                      Concierge
                     </p>
-                    <NavLink
+                    <SidebarItem
                       to="/support"
+                      icon={<MessageSquare size={16} className="text-cyan-400" />}
+                      label="AI Support Chat"
                       onClick={() => setOpen(false)}
-                      className={({ isActive }) =>
-                        `${sidebarBase} justify-between ${isActive ? sidebarActive : sidebarInactive}`
-                      }
-                    >
-                      <div className="flex items-center gap-3">
-                        <MessageSquare
-                          size={18}
-                          className="group-hover:scale-110 transition-transform text-cyan-400"
-                        />
-                        AI Support Chat
-                      </div>
-                      <ChevronRight
-                        size={16}
-                        className="text-white/25 group-hover:translate-x-1 transition-transform"
-                      />
-                    </NavLink>
+                    />
                   </>
                 )}
 
-                <div className="my-5 border-t border-white/[0.06] mx-3" />
-                <p className="text-[10px] font-mono font-black text-white/30 uppercase tracking-[0.22em] ml-3 mb-2.5">
-                  Account Settings
+                <div className="my-4 border-t border-white/[0.06] mx-2" />
+                <p className="text-[9px] font-mono font-black text-white/30 uppercase tracking-[0.26em] ml-3 mb-2">
+                  Account Vault
                 </p>
 
-                <NavLink
+                <SidebarItem
                   to="/profile"
+                  icon={<UserIcon size={16} />}
+                  label="Profile Overview"
                   onClick={() => setOpen(false)}
-                  className={({ isActive }) =>
-                    `${sidebarBase} justify-between ${isActive ? sidebarActive : sidebarInactive}`
-                  }
-                >
-                  <div className="flex items-center gap-3">
-                    <UserIcon size={18} className="group-hover:scale-110 transition-transform" />
-                    Profile Overview
-                  </div>
-                  <ChevronRight
-                    size={16}
-                    className="text-white/25 group-hover:translate-x-1 transition-transform"
-                  />
-                </NavLink>
+                />
 
                 {userRole !== "user" && (
-                  <NavLink
+                  <SidebarItem
                     to="/change-password"
+                    icon={<KeyRound size={16} />}
+                    label="Security & Password"
                     onClick={() => setOpen(false)}
-                    className={({ isActive }) =>
-                      `${sidebarBase} justify-between ${isActive ? sidebarActive : sidebarInactive}`
-                    }
-                  >
-                    <div className="flex items-center gap-3">
-                      <KeyRound size={18} className="group-hover:scale-110 transition-transform" />
-                      Security
-                    </div>
-                    <ChevronRight
-                      size={16}
-                      className="text-white/25 group-hover:translate-x-1 transition-transform"
-                    />
-                  </NavLink>
+                  />
                 )}
-              </div>
+              </motion.div>
 
               {/* Secure Logout Footer */}
-              <div className="w-full p-5 border-t border-white/[0.07] bg-black/40 mt-auto">
-                <button
+              <div className="relative z-10 w-full p-4 border-t border-white/[0.07] bg-black/45 mt-auto">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleLogoutClick}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-rose-500/10 text-rose-400 font-black uppercase tracking-widest text-xs hover:bg-rose-500/20 hover:text-rose-300 transition-all border border-rose-500/25"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-rose-500/10 text-rose-400 font-black uppercase tracking-[0.18em] text-[11px] hover:bg-rose-500/20 hover:text-rose-300 transition-all border border-rose-500/25 shadow-[0_0_25px_rgba(244,63,94,0.1)]"
                 >
-                  <LogOut size={16} /> Secure Logout
-                </button>
+                  <LogOut size={15} /> Secure Logout
+                </motion.button>
               </div>
             </motion.aside>
           </>
