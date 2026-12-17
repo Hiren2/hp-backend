@@ -5,7 +5,8 @@ import {
   AnimatePresence,
   useMotionValue,
   useSpring,
-  useTransform
+  useTransform,
+  useScroll
 } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination, Parallax } from "swiper/modules";
@@ -37,7 +38,14 @@ import {
   Lock,
   Sparkles,
   GitBranch,
-  Radio
+  Radio,
+  GraduationCap,
+  HeartPulse,
+  Store,
+  Building2,
+  Play,
+  Film,
+  Layers as LayersIcon
 } from "lucide-react";
 
 // --- Framer Motion Variants ---
@@ -60,11 +68,12 @@ const staggerContainer = {
 };
 
 const fadeUpVariant = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 36, scale: 0.98 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 55, damping: 16 }
+    scale: 1,
+    transition: { type: "spring", stiffness: 65, damping: 18 }
   }
 };
 
@@ -109,6 +118,22 @@ const ROLE_THEMES = {
     badge: "bg-rose-500/10 text-rose-300 border-rose-500/30"
   }
 };
+
+// --- Scroll-Glide Luxury Section Wrapper ---
+function ScrollScene({ children, className = "", id }) {
+  return (
+    <motion.section
+      id={id}
+      initial={{ opacity: 0, y: 48 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.section>
+  );
+}
 
 // --- 1. Live Interactive Neural Wallpaper (HTML5 Canvas) ---
 function LiveConstellationCanvas() {
@@ -398,6 +423,246 @@ function SpotlightCard({
   );
 }
 
+// --- NEW: Video-Ready Luxury Showcase Stage (Supports .mp4 or Animated Cinema Stage) ---
+function VideoShowcaseStage({ videoSrc = "", onOpenDemo }) {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(true);
+
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play().catch(() => {});
+      setPlaying(true);
+    } else {
+      videoRef.current.pause();
+      setPlaying(false);
+    }
+  };
+
+  return (
+    <ScrollScene className="py-24 sm:py-32 relative z-10">
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
+              <Film size={12} /> Motion Blueprint Stage
+            </div>
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.95]">
+              ONE RBAC ENGINE.{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 via-white to-cyan-300">
+                INFINITE DOMAINS.
+              </span>
+            </h2>
+          </div>
+
+          <p className="text-white/50 text-sm max-w-md font-medium leading-relaxed">
+            The live commerce cart & service flow you see in the sandbox is our{" "}
+            <span className="text-white font-semibold">working RBAC blueprint</span>—ready to power marketplaces, schools, hospitals, and enterprise portals.
+          </p>
+        </div>
+
+        <SpotlightCard
+          glowColor="rgba(217,70,239,0.16)"
+          className="bg-[#070A14]/90 backdrop-blur-3xl rounded-[2.25rem] border border-white/[0.12] shadow-[0_35px_110px_rgba(0,0,0,0.9)] overflow-hidden"
+        >
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-fuchsia-500 via-white to-cyan-400 z-20" />
+
+          {videoSrc ? (
+            <div className="relative aspect-video w-full bg-black">
+              <video
+                ref={videoRef}
+                src={videoSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={togglePlay}
+                className="absolute bottom-5 right-5 z-20 px-4 py-2 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-xs font-mono font-bold uppercase tracking-wider text-white flex items-center gap-2 backdrop-blur-md transition-all"
+              >
+                <Play size={14} className="text-cyan-300" />
+                {playing ? "Pause Reel" : "Play Reel"}
+              </button>
+            </div>
+          ) : (
+            <div className="relative min-h-[380px] sm:min-h-[440px] p-6 sm:p-10 flex flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_20%,rgba(34,211,238,0.14),transparent_70%)]">
+              {/* Top Cinema Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                <div className="flex items-center gap-2.5 text-xs font-mono text-white/65">
+                  <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-400 animate-pulse" />
+                  <span>RBAC_BLUEPRINT_REEL // COMMERCE_SANDBOX_01</span>
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-3 py-1 rounded-full">
+                  Video-Ready Frame
+                </span>
+              </div>
+
+              {/* Center Live Blueprint Story */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 my-8">
+                <div className="p-5 rounded-2xl bg-black/50 border border-white/[0.08]">
+                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300 mb-2">
+                    01 • What You See Now
+                  </p>
+                  <h3 className="text-lg font-black text-white mb-1.5">
+                    Service & Order Blueprint
+                  </h3>
+                  <p className="text-xs text-white/50 leading-relaxed">
+                    Browse services, cart, checkout, order pipeline, reviews, and audit logs running end-to-end.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/50 border border-fuchsia-400/25">
+                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-fuchsia-300 mb-2">
+                    02 • The Real Product
+                  </p>
+                  <h3 className="text-lg font-black text-white mb-1.5">
+                    Ready-to-Use RBAC Core
+                  </h3>
+                  <p className="text-xs text-white/50 leading-relaxed">
+                    Pre-built role permissions, guarded APIs, dashboards, and approval flows without rebuilding auth/RBAC from scratch.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/50 border border-emerald-400/25">
+                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-300 mb-2">
+                    03 • Where It Fits
+                  </p>
+                  <h3 className="text-lg font-black text-white mb-1.5">
+                    Any Multi-Role Organization
+                  </h3>
+                  <p className="text-xs text-white/50 leading-relaxed">
+                    Adaptable across Marketplaces, Schools, Hospitals, and Enterprises with domain-specific workflows.
+                  </p>
+                </div>
+              </div>
+
+              {/* Bottom CTA Strip */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
+                <p className="text-xs font-mono text-white/45">
+                  Tip: Pass a <span className="text-cyan-300">videoSrc</span> URL to{" "}
+                  <span className="text-white/80">&lt;VideoShowcaseStage /&gt;</span> anytime to play your custom walkthrough video.
+                </p>
+                <MagneticButton
+                  onClick={onOpenDemo}
+                  className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 text-black font-black text-xs uppercase tracking-widest inline-flex items-center gap-2 shrink-0"
+                >
+                  Open Live Blueprint <ArrowRight size={14} />
+                </MagneticButton>
+              </div>
+            </div>
+          )}
+        </SpotlightCard>
+      </div>
+    </ScrollScene>
+  );
+}
+
+// --- NEW: Multi-Domain Use Cases (Marketplaces, Schools, Hospitals, Enterprises) ---
+function DomainBlueprintsSection({ onOpenDemo }) {
+  const domains = [
+    {
+      code: "01 // MARKETPLACES & COMMERCE",
+      title: "Service & Order Hubs",
+      icon: <Store size={24} className="text-cyan-300" />,
+      glow: "rgba(34,211,238,0.16)",
+      desc: "Demonstrated live in our sandbox: catalogs, cart/orders, fulfillment pipelines, reviews, and multi-role oversight.",
+      roles: "Client • Manager • Admin • SuperAdmin"
+    },
+    {
+      code: "02 // EDUCATION & CAMPUSES",
+      title: "Schools & Institutions",
+      icon: <GraduationCap size={24} className="text-fuchsia-300" />,
+      glow: "rgba(217,70,239,0.16)",
+      desc: "Structured role access for admissions/requests, academic & ops coordinators, staff records, and student/parent portals.",
+      roles: "Principal/Admin • Coordinators • Staff • Students"
+    },
+    {
+      code: "03 // HEALTHCARE & CLINICS",
+      title: "Hospitals & Care Centers",
+      icon: <HeartPulse size={24} className="text-emerald-300" />,
+      glow: "rgba(52,211,153,0.16)",
+      desc: "Role-separated queues, appointments & care service workflows, staff coordination, and accountable activity logs.",
+      roles: "Medical Admin • Ward/Desk Leads • Staff • Patients"
+    },
+    {
+      code: "04 // ENTERPRISE TEAMS",
+      title: "Multi-Dept Operations",
+      icon: <Building2 size={24} className="text-amber-300" />,
+      glow: "rgba(251,191,36,0.16)",
+      desc: "Ready-made RBAC guardrails, approval chains, analytics, and immutable audit trails for fast enterprise rollout.",
+      roles: "Root Gov • Ops Admin • Team Leads • Members"
+    }
+  ];
+
+  return (
+    <ScrollScene className="py-24 sm:py-32 relative z-10 border-t border-white/[0.06]">
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <div>
+            <p className="text-xs font-mono font-bold uppercase tracking-[0.3em] text-cyan-400 mb-3">
+              Built For Real-World Roles
+            </p>
+            <h2 className="text-4xl sm:text-6xl font-black tracking-tighter leading-[0.95]">
+              WHERE H&P RBAC{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400">
+                DELIVERS.
+              </span>
+            </h2>
+          </div>
+
+          <p className="text-white/50 text-sm max-w-md font-medium leading-relaxed">
+            Every organization needs clear permissions, smooth handoffs, and full visibility. We give you the ready RBAC foundation so you launch faster.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {domains.map((d) => (
+            <SpotlightCard
+              key={d.code}
+              glowColor={d.glow}
+              className="p-7 sm:p-8 rounded-[2rem] border border-white/[0.08] bg-[#080B14]/85 backdrop-blur-2xl hover:border-white/25 transition-all group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-white/45">
+                    {d.code}
+                  </span>
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    {d.icon}
+                  </div>
+                </div>
+
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-3">
+                  {d.title}
+                </h3>
+                <p className="text-white/55 text-sm leading-relaxed mb-6">
+                  {d.desc}
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-white/[0.07] flex items-center justify-between gap-3">
+                <span className="text-[11px] font-mono text-cyan-300/90 font-bold truncate">
+                  {d.roles}
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenDemo}
+                  className="text-xs font-mono font-black uppercase tracking-wider text-white/65 hover:text-white inline-flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  Try <ArrowRight size={13} />
+                </button>
+              </div>
+            </SpotlightCard>
+          ))}
+        </div>
+      </div>
+    </ScrollScene>
+  );
+}
+
 // --- 6. Live Animated 4-Tier Workflow Handoff Graph (Relay-Style) ---
 function LiveWorkflowOrchestrator({ onOpenDemo }) {
   const [activeStep, setActiveStep] = useState(0);
@@ -445,14 +710,34 @@ function LiveWorkflowOrchestrator({ onOpenDemo }) {
   ];
 
   const liveEvents = [
-    { time: "09:14:02", tag: "order.created", detail: "Client checkout #HP-4092 verified", ms: "18 ms" },
-    { time: "09:14:03", tag: "rbac.guard", detail: "Manager role token authenticated", ms: "11 ms" },
-    { time: "09:14:04", tag: "gemini.nlp", detail: "ServiceBot answered SLA query (0 errors)", ms: "42 ms" },
-    { time: "09:14:05", tag: "audit.sealed", detail: "SuperAdmin immutable entry committed", ms: "12 ms" }
+    {
+      time: "09:14:02",
+      tag: "order.created",
+      detail: "Client checkout #HP-4092 verified",
+      ms: "18 ms"
+    },
+    {
+      time: "09:14:03",
+      tag: "rbac.guard",
+      detail: "Manager role token authenticated",
+      ms: "11 ms"
+    },
+    {
+      time: "09:14:04",
+      tag: "gemini.nlp",
+      detail: "ServiceBot answered SLA query (0 errors)",
+      ms: "42 ms"
+    },
+    {
+      time: "09:14:05",
+      tag: "audit.sealed",
+      detail: "SuperAdmin immutable entry committed",
+      ms: "12 ms"
+    }
   ];
 
   return (
-    <section className="py-24 sm:py-32 relative z-10">
+    <ScrollScene className="py-24 sm:py-32 relative z-10">
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           {/* Left Narrative */}
@@ -559,7 +844,9 @@ function LiveWorkflowOrchestrator({ onOpenDemo }) {
                     <div className="flex items-center gap-2.5 truncate pr-2">
                       <span className="text-white/30">{ev.time}</span>
                       <span className="text-cyan-300 font-bold">{ev.tag}</span>
-                      <span className="truncate hidden sm:inline">{ev.detail}</span>
+                      <span className="truncate hidden sm:inline">
+                        {ev.detail}
+                      </span>
                     </div>
                     <span className="text-emerald-400 shrink-0 font-bold">
                       {ev.ms}
@@ -571,11 +858,11 @@ function LiveWorkflowOrchestrator({ onOpenDemo }) {
           </div>
         </div>
       </div>
-    </section>
+    </ScrollScene>
   );
 }
 
-// --- 7. Live Telemetry & Circular Gauge Section (Video 00:20 Style) ---
+// --- 7. Live Telemetry & Circular Gauge Section ---
 function LiveTelemetrySection() {
   const hourlyBars = [
     { hr: "09:00", val: 58 },
@@ -592,7 +879,7 @@ function LiveTelemetrySection() {
   const progressOffset = circumference - (99.9 / 100) * circumference;
 
   return (
-    <section className="py-24 sm:py-32 relative z-10 border-t border-white/[0.06] bg-white/[0.01]">
+    <ScrollScene className="py-24 sm:py-32 relative z-10 border-t border-white/[0.06] bg-white/[0.01]">
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
           <div>
@@ -633,13 +920,20 @@ function LiveTelemetrySection() {
 
             <div className="grid grid-cols-7 gap-3 sm:gap-5 items-end h-52 pt-4">
               {hourlyBars.map((b, i) => (
-                <div key={b.hr} className="flex flex-col items-center gap-3 h-full justify-end">
+                <div
+                  key={b.hr}
+                  className="flex flex-col items-center gap-3 h-full justify-end"
+                >
                   <div className="w-full bg-white/[0.04] rounded-xl h-full flex items-end overflow-hidden border border-white/[0.06] p-1">
                     <motion.div
                       initial={{ height: 0 }}
                       whileInView={{ height: `${b.val}%` }}
                       viewport={{ once: true }}
-                      transition={{ duration: 0.9, delay: i * 0.08, ease: "easeOut" }}
+                      transition={{
+                        duration: 0.9,
+                        delay: i * 0.08,
+                        ease: "easeOut"
+                      }}
                       className="w-full rounded-lg bg-gradient-to-t from-cyan-500/40 via-cyan-400/80 to-emerald-300 shadow-[0_0_20px_rgba(34,211,238,0.25)]"
                     />
                   </div>
@@ -706,7 +1000,7 @@ function LiveTelemetrySection() {
           </SpotlightCard>
         </div>
       </div>
-    </section>
+    </ScrollScene>
   );
 }
 
@@ -715,6 +1009,13 @@ export default function Home() {
   const [termsOpen, setTermsOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const navigate = useNavigate();
+
+  const { scrollYProgress } = useScroll();
+  const topProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001
+  });
 
   const scrollToExpertise = () => {
     const section = document.getElementById("expertise-section");
@@ -730,6 +1031,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#030308] font-sans overflow-x-hidden text-white selection:bg-cyan-500/40 selection:text-cyan-100 relative">
+      {/* Top Scroll Progress Beam */}
+      <motion.div
+        style={{ scaleX: topProgress }}
+        className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500 origin-left z-[60] pointer-events-none shadow-[0_0_15px_rgba(34,211,238,0.65)]"
+      />
+
       {/* Deep Ambient Gradient Orbs + Luxury Grid */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#030308]">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_75%_60%_at_50%_20%,#000_65%,transparent_100%)]" />
@@ -813,7 +1120,7 @@ export default function Home() {
           }}
           className="h-screen min-h-[700px] w-full custom-swiper"
         >
-          {/* SLIDE 1: SaaS Marketplace & 4-Tier RBAC */}
+          {/* SLIDE 1: Ready RBAC Platforms & Live Commerce Blueprint */}
           <SwiperSlide>
             <div className="relative w-full h-full flex flex-col md:flex-row items-center justify-between px-6 lg:px-20 pt-20 overflow-hidden">
               <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[50vw] h-[100vh] bg-gradient-to-l from-cyan-900/20 to-transparent blur-3xl pointer-events-none" />
@@ -830,23 +1137,23 @@ export default function Home() {
                     className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full border border-cyan-500/30 text-cyan-300 text-[11px] font-black uppercase tracking-[0.28em] bg-cyan-950/40 backdrop-blur-md"
                   >
                     <span className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_12px_#22d3ee]" />
-                    Architecture Pillar 01
+                    Ready RBAC Platforms • Live Blueprint
                   </motion.div>
                 </div>
 
                 <h1
-                  className="text-5xl sm:text-7xl lg:text-[104px] xl:text-[124px] font-black tracking-tighter leading-[0.88] mb-7"
+                  className="text-5xl sm:text-7xl lg:text-[104px] xl:text-[120px] font-black tracking-tighter leading-[0.88] mb-7"
                   data-swiper-parallax="-300"
                 >
                   <div className="overflow-hidden py-1">
-                    <motion.div variants={textReveal}>ENTERPRISE</motion.div>
+                    <motion.div variants={textReveal}>READY RBAC</motion.div>
                   </div>
                   <div className="overflow-hidden py-1">
                     <motion.div
                       variants={textReveal}
                       className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400"
                     >
-                      MARKETPLACE.
+                      PLATFORMS.
                     </motion.div>
                   </div>
                 </h1>
@@ -856,7 +1163,7 @@ export default function Home() {
                   className="text-base sm:text-xl lg:text-2xl text-white/55 font-light max-w-2xl mb-10 leading-relaxed"
                   data-swiper-parallax="-200"
                 >
-                  Deploy a production-ready 4-Tier RBAC architecture instantly. White-label scaling engineered with JWT security and strict multi-tenancy.
+                  Role-based access platforms built for marketplaces, schools, hospitals, and enterprises—with our live service & order sandbox acting as a working blueprint.
                 </motion.p>
 
                 <motion.div
@@ -917,7 +1224,7 @@ export default function Home() {
                           grad: "from-blue-500/50 to-indigo-300"
                         },
                         {
-                          label: "Client Storefront Throughput",
+                          label: "Commerce Blueprint Flow",
                           pct: "91%",
                           grad: "from-emerald-500/50 to-teal-300"
                         }
@@ -1018,7 +1325,7 @@ export default function Home() {
                   className="text-base sm:text-xl lg:text-2xl text-white/55 font-light max-w-2xl mb-10 leading-relaxed"
                   data-swiper-parallax="-200"
                 >
-                  Autonomous customer support powered by Google Gemini NLP with a resilient local RegEx fallback layer for uninterrupted uptime.
+                  Autonomous customer & role support powered by Google Gemini NLP with a resilient local RegEx fallback layer for uninterrupted uptime.
                 </motion.p>
 
                 <motion.div variants={fadeUpVariant} data-swiper-parallax="-100">
@@ -1124,7 +1431,7 @@ export default function Home() {
                   variants={fadeUpVariant}
                   className="text-base sm:text-xl lg:text-2xl text-white/55 font-light max-w-2xl mb-10 leading-relaxed"
                 >
-                  Zero leakage between demo experiments and live production data. Multi-tenant isolation firewalls keep every sandbox session sealed.
+                  Zero leakage between blueprint demos and live production data. Multi-tenant isolation firewalls keep every workspace sealed.
                 </motion.p>
 
                 <motion.div variants={fadeUpVariant}>
@@ -1307,7 +1614,9 @@ export default function Home() {
       {/* Tilted Luxury Marquee Ribbon */}
       <div className="w-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 text-black py-4 overflow-hidden flex whitespace-nowrap rotate-[-1deg] scale-105 z-20 relative shadow-[0_0_40px_rgba(34,211,238,0.25)]">
         <div className="animate-marquee font-black uppercase tracking-[0.22em] text-xs sm:text-sm flex gap-10">
-          <span>4-Tier RBAC Architecture</span>
+          <span>Ready RBAC Platforms</span>
+          <span>•</span>
+          <span>Marketplaces • Schools • Hospitals</span>
           <span>•</span>
           <span>Google Gemini NLP + Fallback</span>
           <span>•</span>
@@ -1315,22 +1624,29 @@ export default function Home() {
           <span>•</span>
           <span>MongoDB Aggregation Pipelines</span>
           <span>•</span>
-          <span>Multi-Tenant Sandbox</span>
+          <span>Ready RBAC Platforms</span>
           <span>•</span>
-          <span>4-Tier RBAC Architecture</span>
+          <span>Marketplaces • Schools • Hospitals</span>
           <span>•</span>
           <span>Google Gemini NLP + Fallback</span>
-          <span>•</span>
-          <span>JWT & Bcrypt Security</span>
           <span>•</span>
         </div>
       </div>
 
-      {/* NEW: Live Animated 4-Tier Workflow Handoff Graph (Relay-Style) */}
+      {/* Video-Ready Luxury Showcase Stage */}
+      <VideoShowcaseStage
+        videoSrc=""
+        onOpenDemo={() => setDemoOpen(true)}
+      />
+
+      {/* Multi-Domain Blueprints (Marketplaces, Schools, Hospitals, Enterprises) */}
+      <DomainBlueprintsSection onOpenDemo={() => setDemoOpen(true)} />
+
+      {/* Live Animated 4-Tier Workflow Handoff Graph (Relay-Style) */}
       <LiveWorkflowOrchestrator onOpenDemo={() => setDemoOpen(true)} />
 
-      {/* NEW: Luminous Kinetic Statement Banner */}
-      <section className="py-24 sm:py-32 relative z-10 overflow-hidden border-y border-white/[0.06]">
+      {/* Luminous Kinetic Statement Banner */}
+      <ScrollScene className="py-24 sm:py-32 relative z-10 overflow-hidden border-y border-white/[0.06]">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(34,211,238,0.12),transparent_70%)] pointer-events-none" />
         <div className="max-w-5xl mx-auto px-6 text-center relative z-10">
           <p className="text-[11px] font-mono font-bold uppercase tracking-[0.3em] text-cyan-300 mb-6">
@@ -1343,17 +1659,17 @@ export default function Home() {
             transition={{ duration: 0.7 }}
             className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-white/90"
           >
-            Most enterprise portals break under{" "}
-            <span className="text-white/30">manual handoffs.</span>{" "}
+            Most platforms break under{" "}
+            <span className="text-white/30">custom role chaos.</span>{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400">
-              H&P Solutions automates the entire stack.
+              H&P Solutions ships the RBAC foundation ready.
             </span>
           </motion.h2>
         </div>
-      </section>
+      </ScrollScene>
 
       {/* Feature Grid with Mouse-Tracking Spotlight Cards */}
-      <div
+      <ScrollScene
         id="expertise-section"
         className="py-28 sm:py-36 relative z-10 scroll-mt-20"
       >
@@ -1377,8 +1693,8 @@ export default function Home() {
             <UltraCard
               num="01"
               icon={<Code size={26} />}
-              title="White-Label Ready"
-              desc="Instant branded storefront deployment with high-conversion UPI/Card checkout flows."
+              title="Ready Blueprints"
+              desc="Launch service marketplaces or role-driven portals with ready-to-use workflows and order pipelines."
             />
             <UltraCard
               num="02"
@@ -1400,13 +1716,13 @@ export default function Home() {
             />
           </div>
         </div>
-      </div>
+      </ScrollScene>
 
-      {/* NEW: Live Telemetry & Circular Gauge Section */}
+      {/* Live Telemetry & Circular Gauge Section */}
       <LiveTelemetrySection />
 
       {/* Holographic Core Blueprint & Tech Bento */}
-      <div className="py-28 sm:py-36 relative z-10 bg-white/[0.015] border-y border-white/[0.06] backdrop-blur-xl">
+      <ScrollScene className="py-28 sm:py-36 relative z-10 bg-white/[0.015] border-y border-white/[0.06] backdrop-blur-xl">
         <div className="max-w-[1400px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.3em] text-fuchsia-400 mb-4">
@@ -1461,10 +1777,10 @@ export default function Home() {
             />
           </div>
         </div>
-      </div>
+      </ScrollScene>
 
       {/* Validated Engineering Reviews */}
-      <div className="py-28 sm:py-36 relative z-10">
+      <ScrollScene className="py-28 sm:py-36 relative z-10">
         <div className="max-w-[1400px] mx-auto px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
@@ -1508,10 +1824,10 @@ export default function Home() {
             />
           </div>
         </div>
-      </div>
+      </ScrollScene>
 
       {/* Massive Luxury CTA */}
-      <div className="py-36 relative z-10 overflow-hidden">
+      <ScrollScene className="py-36 relative z-10 overflow-hidden">
         <motion.div
           variants={floatAnim}
           animate="animate"
@@ -1534,12 +1850,12 @@ export default function Home() {
             Initialize Sandbox <ArrowRight size={22} />
           </MagneticButton>
         </div>
-      </div>
+      </ScrollScene>
 
       {/* Minimal Footer */}
       <footer className="border-t border-white/[0.06] py-8 px-6 relative z-10 bg-black/60 backdrop-blur-md">
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center text-xs font-bold uppercase tracking-widest text-white/35">
-          <div>H&P Solutions © {new Date().getFullYear()} • Enterprise MERN</div>
+          <div>H&P Solutions © {new Date().getFullYear()} • RBAC Platforms</div>
           <div className="flex gap-8 mt-4 md:mt-0">
             <button
               onClick={() => setDemoOpen(true)}
