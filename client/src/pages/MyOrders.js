@@ -18,7 +18,10 @@ import {
   Send,
   AlertCircle,
   Sparkles,
-  FileText
+  FileText,
+  Receipt,
+  ChevronRight,
+  ShieldCheck
 } from "lucide-react";
 
 const STEPS = ["Pending", "Approved", "Processing", "Shipped", "Completed"];
@@ -27,16 +30,16 @@ const staggerContainer = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: { staggerChildren: 0.08 }
+    transition: { staggerChildren: 0.06 }
   }
 };
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 18 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 70, damping: 16 }
+    transition: { type: "spring", stiffness: 90, damping: 18 }
   }
 };
 
@@ -129,7 +132,6 @@ function MoodCharacter({ activeRating }) {
   return (
     <div className="flex flex-col items-center justify-center mb-6">
       <div className="relative flex items-center justify-center">
-        {/* 5-Star Orbiting Luxury Sparkles */}
         <AnimatePresence>
           {activeRating === 5 && (
             <>
@@ -160,7 +162,6 @@ function MoodCharacter({ activeRating }) {
           )}
         </AnimatePresence>
 
-        {/* Character Orb */}
         <motion.div
           key={activeRating}
           animate={getMotionVariant()}
@@ -172,56 +173,23 @@ function MoodCharacter({ activeRating }) {
             xmlns="http://www.w3.org/2000/svg"
             className="w-16 h-16"
           >
-            {/* Eyebrows / Eyes based on rating */}
             {activeRating === 1 && (
               <>
-                <path
-                  d="M20 26L33 32"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M60 26L47 32"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
+                <path d="M20 26L33 32" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M60 26L47 32" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
                 <circle cx="28" cy="37" r="3.5" fill={mood.stroke} />
                 <circle cx="52" cy="37" r="3.5" fill={mood.stroke} />
-                {/* Frustrated Frown */}
-                <path
-                  d="M27 56C32 48 48 48 53 56"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
+                <path d="M27 56C32 48 48 48 53 56" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
               </>
             )}
 
             {activeRating === 2 && (
               <>
-                <path
-                  d="M22 30L32 27"
-                  stroke={mood.stroke}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M58 30L48 27"
-                  stroke={mood.stroke}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
+                <path d="M22 30L32 27" stroke={mood.stroke} strokeWidth="3" strokeLinecap="round" />
+                <path d="M58 30L48 27" stroke={mood.stroke} strokeWidth="3" strokeLinecap="round" />
                 <circle cx="28" cy="37" r="3.5" fill={mood.stroke} />
                 <circle cx="52" cy="37" r="3.5" fill={mood.stroke} />
-                {/* Sad Mouth */}
-                <path
-                  d="M29 55C34 50 46 50 51 55"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
+                <path d="M29 55C34 50 46 50 51 55" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
               </>
             )}
 
@@ -229,7 +197,6 @@ function MoodCharacter({ activeRating }) {
               <>
                 <circle cx="28" cy="35" r="4" fill={mood.stroke} />
                 <circle cx="52" cy="35" r="4" fill={mood.stroke} />
-                {/* Calm Neutral / Slight Smile */}
                 <path
                   d={activeRating === 0 ? "M31 52H49" : "M29 52C34 55 46 55 51 52"}
                   stroke={mood.stroke}
@@ -241,40 +208,16 @@ function MoodCharacter({ activeRating }) {
 
             {activeRating === 4 && (
               <>
-                <path
-                  d="M23 36C25 31 31 31 33 36"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M47 36C49 31 55 31 57 36"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
-                {/* Happy Smile */}
-                <path
-                  d="M26 49C31 58 49 58 54 49"
-                  stroke={mood.stroke}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
+                <path d="M23 36C25 31 31 31 33 36" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M47 36C49 31 55 31 57 36" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M26 49C31 58 49 58 54 49" stroke={mood.stroke} strokeWidth="3.5" strokeLinecap="round" />
               </>
             )}
 
             {activeRating === 5 && (
               <>
-                {/* Star-Struck Eyes */}
-                <path
-                  d="M28 28L30 33L35 35L30 37L28 42L26 37L21 35L26 33L28 28Z"
-                  fill={mood.stroke}
-                />
-                <path
-                  d="M52 28L54 33L59 35L54 37L52 42L50 37L45 35L50 33L52 28Z"
-                  fill={mood.stroke}
-                />
-                {/* Ecstatic Wide Grin */}
+                <path d="M28 28L30 33L35 35L30 37L28 42L26 37L21 35L26 33L28 28Z" fill={mood.stroke} />
+                <path d="M52 28L54 33L59 35L54 37L52 42L50 37L45 35L50 33L52 28Z" fill={mood.stroke} />
                 <path
                   d="M24 48C29 61 51 61 56 48Z"
                   fill={mood.stroke}
@@ -289,7 +232,6 @@ function MoodCharacter({ activeRating }) {
         </motion.div>
       </div>
 
-      {/* Mood Label */}
       <motion.div
         key={`text-${activeRating}`}
         initial={{ opacity: 0, y: 6 }}
@@ -342,6 +284,8 @@ function SpotlightCard({
 export default function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filterTab, setFilterTab] = useState("all");
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
 
   const currentUser = getUser();
 
@@ -363,6 +307,9 @@ export default function MyOrders() {
       const res = await api.get("/orders/my");
       const fetchedOrders = res.data || [];
       setOrders(fetchedOrders);
+      if (fetchedOrders.length > 0) {
+        setSelectedOrderId(fetchedOrders[0]._id);
+      }
 
       const completedServiceIds = [
         ...new Set(
@@ -397,9 +344,22 @@ export default function MyOrders() {
     }
   };
 
-  const getStepIndex = (status) => {
-    return STEPS.indexOf(status);
-  };
+  const filteredOrders = orders.filter((o) => {
+    if (filterTab === "all") return true;
+    if (filterTab === "active")
+      return ["Pending", "Approved", "Processing", "Shipped"].includes(o.status);
+    if (filterTab === "completed") return o.status === "Completed";
+    if (filterTab === "rejected") return o.status === "Rejected";
+    return true;
+  });
+
+  // Ensure selected order stays valid when switching filter tabs
+  const activeOrder =
+    filteredOrders.find((o) => o._id === selectedOrderId) ||
+    filteredOrders[0] ||
+    null;
+
+  const getStepIndex = (status) => STEPS.indexOf(status);
 
   const getDisplayName = () => {
     const raw = currentUser?.name?.trim();
@@ -517,6 +477,27 @@ export default function MyOrders() {
   }
 
   const activeRating = hoverRating || rating;
+  const filterTabs = [
+    { id: "all", label: "All" },
+    { id: "active", label: "Active" },
+    { id: "completed", label: "Delivered" },
+    { id: "rejected", label: "Rejected" }
+  ];
+
+  const activeStepIndex = activeOrder ? getStepIndex(activeOrder.status) : 0;
+  const activeIsRejected = activeOrder?.status === "Rejected";
+  const activeProgressWidth = Math.max(
+    0,
+    (activeStepIndex / (STEPS.length - 1)) * 100
+  );
+  const activeServiceId = activeOrder
+    ? typeof activeOrder.service === "object"
+      ? activeOrder.service?._id
+      : activeOrder.service
+    : null;
+  const activeHasRated = activeServiceId
+    ? ratedServices.has(String(activeServiceId))
+    : false;
 
   return (
     <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-cyan-500/40 selection:text-cyan-100">
@@ -533,14 +514,14 @@ export default function MyOrders() {
         animate="show"
         className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
       >
-        {/* Luxury Header */}
+        {/* V25 Liquid Glass Header + Talmo Pill Filter */}
         <motion.div variants={fadeUp}>
           <SpotlightCard
             glowColor="rgba(34,211,238,0.18)"
             className="bg-[#080B14]/90 backdrop-blur-3xl p-6 sm:p-8 rounded-[2rem] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.75)]"
           >
             <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500" />
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
                   <Sparkles size={12} /> Client Ledger
@@ -555,21 +536,54 @@ export default function MyOrders() {
                   </span>
                 </h1>
                 <p className="text-white/50 mt-2 text-sm sm:text-base font-medium">
-                  Track live fulfillment milestones, inspect invoices, and rate completed services.
+                  Select any order to inspect live fulfillment milestones and instant PDF invoices.
                 </p>
               </div>
 
-              <div className="bg-white/[0.04] backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/10 flex items-center gap-2.5 shrink-0 w-fit">
-                <FileText size={15} className="text-cyan-400" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-white/80">
-                  {orders.length} {orders.length === 1 ? "Order" : "Orders"}
-                </span>
+              {/* Filter Pill Switcher */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center p-1.5 rounded-full bg-black/60 border border-white/[0.08] backdrop-blur-xl">
+                  {filterTabs.map((tab) => {
+                    const isActive = filterTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setFilterTab(tab.id)}
+                        className={`relative px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-colors ${
+                          isActive
+                            ? "text-black"
+                            : "text-white/55 hover:text-white"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="myOrdersFilterPill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 350,
+                              damping: 30
+                            }}
+                            className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300 shadow-[0_0_20px_rgba(34,211,238,0.35)]"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="bg-white/[0.04] backdrop-blur-md px-4 py-2.5 rounded-full border border-white/10 flex items-center gap-2 shrink-0">
+                  <FileText size={14} className="text-cyan-400" />
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-white/80">
+                    {filteredOrders.length}
+                  </span>
+                </div>
               </div>
             </div>
           </SpotlightCard>
         </motion.div>
 
-        {/* Orders List or Empty State */}
+        {/* V25 Split-View Content */}
         {orders.length === 0 ? (
           <motion.div variants={fadeUp} className="pt-6">
             <EmptyState
@@ -577,157 +591,290 @@ export default function MyOrders() {
               description="Head over to the Marketplace to get started."
             />
           </motion.div>
+        ) : filteredOrders.length === 0 ? (
+          <motion.div
+            variants={fadeUp}
+            className="bg-[#080B14]/80 border border-white/[0.08] rounded-[2rem] p-12 text-center text-white/45"
+          >
+            <Package size={36} className="mx-auto mb-3 opacity-50" />
+            <p className="font-bold text-white/70">No orders in this filter</p>
+            <button
+              onClick={() => setFilterTab("all")}
+              className="mt-4 px-5 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-mono font-bold hover:bg-cyan-500/25 transition-colors"
+            >
+              Show All Orders
+            </button>
+          </motion.div>
         ) : (
-          <div className="space-y-5 pt-2">
-            {orders.map((order) => {
-              const currentStep = getStepIndex(order.status);
-              const isRejected = order.status === "Rejected";
-              const progressWidth = Math.max(
-                0,
-                (currentStep / (STEPS.length - 1)) * 100
-              );
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* LEFT COLUMN (7 cols): Interactive Glass Order Ledger */}
+            <div className="lg:col-span-7 space-y-3">
+              {filteredOrders.map((order) => {
+                const isSelected = activeOrder?._id === order._id;
+                const isRejected = order.status === "Rejected";
 
-              const sId =
-                typeof order.service === "object"
-                  ? order.service?._id
-                  : order.service;
-              const hasUserRatedThis = ratedServices.has(String(sId));
-
-              return (
-                <motion.div key={order._id} variants={fadeUp}>
-                  <SpotlightCard
-                    glowColor={
-                      isRejected
-                        ? "rgba(244,63,94,0.14)"
-                        : "rgba(34,211,238,0.14)"
-                    }
-                    className="bg-[#080B14]/85 backdrop-blur-2xl rounded-[1.75rem] border border-white/[0.08] hover:border-white/20 p-6 sm:p-8 shadow-xl"
+                return (
+                  <motion.div
+                    key={order._id}
+                    variants={fadeUp}
+                    onClick={() => setSelectedOrderId(order._id)}
+                    className={`relative cursor-pointer rounded-2xl p-5 border transition-all duration-300 overflow-hidden group ${
+                      isSelected
+                        ? "bg-gradient-to-r from-cyan-500/[0.12] via-[#0B101D] to-fuchsia-500/[0.08] border-cyan-400/45 shadow-[0_12px_40px_rgba(34,211,238,0.12)]"
+                        : "bg-[#080B14]/80 border-white/[0.07] hover:border-white/20 hover:bg-white/[0.03]"
+                    }`}
                   >
-                    {/* Top Row */}
-                    <div className="flex justify-between items-start flex-wrap gap-4 mb-6">
-                      <div>
-                        <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                          {order.service?.name || "Service Request"}
-                        </h2>
-                        <div className="inline-flex items-center gap-2 text-[11px] font-mono font-bold text-cyan-300/80 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-0.5 rounded-md mt-2">
-                          ID: #{order._id.slice(-6).toUpperCase()}
+                    {isSelected && (
+                      <motion.span
+                        layoutId="activeOrderBar"
+                        className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full bg-gradient-to-b from-cyan-300 via-white to-fuchsia-400 shadow-[0_0_12px_#22d3ee]"
+                      />
+                    )}
+
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div
+                          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                            isSelected
+                              ? "bg-cyan-400/15 border-cyan-400/40 text-cyan-300"
+                              : isRejected
+                              ? "bg-rose-500/10 border-rose-500/25 text-rose-400"
+                              : "bg-white/[0.04] border-white/[0.08] text-white/50 group-hover:text-cyan-300"
+                          }`}
+                        >
+                          <Package size={19} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3 className="text-base font-black text-white truncate tracking-tight group-hover:text-cyan-200 transition-colors">
+                            {order.service?.name || "Service Request"}
+                          </h3>
+                          <div className="flex items-center gap-2.5 mt-1 text-[11px] font-mono text-white/45">
+                            <span className="text-cyan-300/80 font-bold">
+                              #{order._id.slice(-6).toUpperCase()}
+                            </span>
+                            <span>•</span>
+                            <span className="flex items-center gap-1">
+                              <CalendarDays size={11} />
+                              {new Date(order.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {order.status === "Completed" &&
-                          (hasUserRatedThis ? (
-                            <div className="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-300 px-3.5 py-2 rounded-xl text-xs font-mono font-bold border border-emerald-500/25">
-                              <CheckCircle size={14} /> Already Rated
-                            </div>
-                          ) : (
-                            <motion.button
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() => {
-                                setSelectedService(sId);
-                                setShowModal(true);
-                              }}
-                              className="flex items-center gap-2 bg-amber-400/15 text-amber-300 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border border-amber-400/30 hover:bg-amber-400 hover:text-black transition-all shadow-[0_0_20px_rgba(251,191,36,0.15)]"
-                            >
-                              <Star size={14} fill="currentColor" /> Rate Experience
-                            </motion.button>
-                          ))}
-
+                      <div className="flex items-center gap-3 shrink-0">
                         <StatusBadge status={order.status} />
+                        <ChevronRight
+                          size={16}
+                          className={`transition-transform ${
+                            isSelected
+                              ? "text-cyan-300 translate-x-0.5"
+                              : "text-white/25 group-hover:translate-x-1"
+                          }`}
+                        />
                       </div>
                     </div>
+                  </motion.div>
+                );
+              })}
+            </div>
 
-                    {/* Manager Rejection Note */}
-                    {isRejected && order.managerNotes && (
-                      <div className="mb-5 p-4 bg-rose-500/10 border border-rose-500/25 rounded-2xl flex items-start gap-3">
-                        <XCircle
-                          className="text-rose-400 mt-0.5 shrink-0"
-                          size={18}
-                        />
-                        <div>
-                          <p className="text-[10px] font-mono font-bold text-rose-300 uppercase tracking-widest">
-                            Manager's Note
-                          </p>
-                          <p className="text-sm font-medium text-rose-100/85 mt-1">
-                            {order.managerNotes}
-                          </p>
-                        </div>
-                      </div>
-                    )}
+            {/* RIGHT COLUMN (5 cols): Sticky V25 Live Invoice & Fulfillment Inspector */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24">
+              <AnimatePresence mode="wait">
+                {activeOrder && (
+                  <motion.div
+                    key={activeOrder._id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.22 }}
+                  >
+                    <SpotlightCard
+                      glowColor={
+                        activeIsRejected
+                          ? "rgba(244,63,94,0.16)"
+                          : "rgba(34,211,238,0.16)"
+                      }
+                      className="bg-[#080B14]/95 backdrop-blur-3xl rounded-[2rem] border border-white/[0.12] shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden"
+                    >
+                      <div className="h-[2px] w-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500" />
 
-                    {/* Animated Progress Bar */}
-                    {!isRejected && (
-                      <div className="mt-7 mb-4">
-                        <div className="relative w-full bg-white/[0.06] h-2.5 rounded-full overflow-hidden border border-white/[0.05]">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${progressWidth}%` }}
-                            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute top-0 left-0 h-full bg-gradient-to-r from-cyan-400 via-blue-400 to-fuchsia-400 rounded-full shadow-[0_0_16px_rgba(34,211,238,0.5)]"
-                          />
+                      <div className="p-6 sm:p-7 space-y-6">
+                        {/* Receipt Header */}
+                        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-5">
+                          <div>
+                            <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-cyan-300 mb-1.5">
+                              <Receipt size={12} /> Live Receipt Preview
+                            </div>
+                            <h2 className="text-xl font-black text-white tracking-tight leading-snug">
+                              {activeOrder.service?.name || "Service Request"}
+                            </h2>
+                            <p className="text-xs font-mono text-white/45 mt-1">
+                              REF: #{activeOrder._id.slice(-6).toUpperCase()}
+                            </p>
+                          </div>
+                          <StatusBadge status={activeOrder.status} />
                         </div>
-                        <div className="flex justify-between mt-3">
-                          {STEPS.map((step, index) => (
-                            <span
-                              key={step}
-                              className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                                index <= currentStep
-                                  ? "text-cyan-300"
-                                  : "text-white/25"
-                              }`}
-                            >
-                              {formatLabel(step)}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
 
-                    {/* Footer Actions */}
-                    <div className="mt-7 pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row justify-between items-center gap-4">
-                      {isRejected ? (
-                        <div className="w-full bg-amber-500/10 border border-amber-500/25 p-4 rounded-2xl flex items-start gap-3">
-                          <div className="bg-amber-500/20 p-2 rounded-xl shrink-0">
-                            <AlertCircle size={16} className="text-amber-300" />
+                        {/* Metadata Summary Box */}
+                        <div className="grid grid-cols-2 gap-3 bg-black/45 p-4 rounded-2xl border border-white/[0.06]">
+                          <div>
+                            <p className="text-[10px] font-mono uppercase tracking-widest text-white/35">
+                              Order Date
+                            </p>
+                            <p className="text-xs font-mono font-bold text-white mt-1">
+                              {new Date(activeOrder.createdAt).toLocaleDateString()}
+                            </p>
                           </div>
                           <div>
-                            <p className="text-xs font-black uppercase tracking-wider text-amber-300">
-                              Order Cancelled & Refund Notice
+                            <p className="text-[10px] font-mono uppercase tracking-widest text-white/35">
+                              Client
                             </p>
-                            <p className="text-xs font-medium text-amber-100/75 mt-1 leading-relaxed">
-                              Since this service request was rejected, if you have already completed the payment, a full refund will be automatically initiated to your original source account within 24-48 hours.
+                            <p className="text-xs font-bold text-white mt-1 truncate">
+                              {currentUser?.name || "Customer"}
                             </p>
                           </div>
+                          {(activeOrder.totalAmount !== undefined ||
+                            activeOrder.service?.price !== undefined) && (
+                            <div className="col-span-2 pt-2.5 mt-1 border-t border-white/[0.06] flex items-center justify-between">
+                              <span className="text-[10px] font-mono uppercase tracking-widest text-white/40">
+                                Billed Amount
+                              </span>
+                              <span className="text-lg font-mono font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-emerald-300">
+                                ₹
+                                {Number(
+                                  activeOrder.totalAmount ??
+                                    activeOrder.service?.price ??
+                                    0
+                                ).toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <div className="flex gap-3 w-full sm:w-auto">
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => handleView(order)}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white/[0.04] hover:bg-white/[0.1] border border-white/15 hover:border-cyan-400/50 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
-                          >
-                            <Eye size={15} className="text-cyan-400" /> View Invoice
-                          </motion.button>
 
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => handleDownload(order)}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white text-black hover:bg-cyan-300 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
-                          >
-                            <Download size={15} /> Download
-                          </motion.button>
+                        {/* Fulfillment Progress OR Rejection Notice */}
+                        {activeIsRejected ? (
+                          <div className="space-y-3">
+                            {activeOrder.managerNotes && (
+                              <div className="p-4 bg-rose-500/10 border border-rose-500/25 rounded-2xl flex items-start gap-3">
+                                <XCircle
+                                  className="text-rose-400 mt-0.5 shrink-0"
+                                  size={17}
+                                />
+                                <div>
+                                  <p className="text-[10px] font-mono font-bold text-rose-300 uppercase tracking-widest">
+                                    Manager's Note
+                                  </p>
+                                  <p className="text-xs font-medium text-rose-100/85 mt-1 leading-relaxed">
+                                    {activeOrder.managerNotes}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="bg-amber-500/10 border border-amber-500/25 p-4 rounded-2xl flex items-start gap-3">
+                              <AlertCircle
+                                size={17}
+                                className="text-amber-300 mt-0.5 shrink-0"
+                              />
+                              <div>
+                                <p className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                                  Refund Notice
+                                </p>
+                                <p className="text-xs font-medium text-amber-100/75 mt-1 leading-relaxed">
+                                  If payment was completed, a full refund is automatically initiated to your original source within 24-48 hours.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-white/45 mb-2.5">
+                              <span>Fulfillment Progress</span>
+                              <span className="text-cyan-300 font-bold">
+                                {Math.round(activeProgressWidth)}%
+                              </span>
+                            </div>
+                            <div className="relative w-full bg-white/[0.06] h-2.5 rounded-full overflow-hidden border border-white/[0.05]">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${activeProgressWidth}%` }}
+                                transition={{
+                                  duration: 0.9,
+                                  ease: [0.16, 1, 0.3, 1]
+                                }}
+                                className="absolute top-0 left-0 h-full bg-gradient-to-r from-cyan-400 via-blue-400 to-fuchsia-400 rounded-full shadow-[0_0_16px_rgba(34,211,238,0.5)]"
+                              />
+                            </div>
+                            <div className="grid grid-cols-5 gap-1 mt-3 text-center">
+                              {STEPS.map((step, idx) => (
+                                <span
+                                  key={step}
+                                  className={`text-[9px] font-mono font-bold uppercase tracking-tight truncate ${
+                                    idx <= activeStepIndex
+                                      ? "text-cyan-300"
+                                      : "text-white/25"
+                                  }`}
+                                >
+                                  {formatLabel(step)}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Action Buttons */}
+                        {!activeIsRejected && (
+                          <div className="space-y-2.5 pt-2">
+                            <div className="grid grid-cols-2 gap-3">
+                              <motion.button
+                                whileTap={{ scale: 0.96 }}
+                                onClick={() => handleView(activeOrder)}
+                                className="flex items-center justify-center gap-2 bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 hover:border-cyan-400/50 text-white py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+                              >
+                                <Eye size={15} className="text-cyan-400" /> View PDF
+                              </motion.button>
+
+                              <motion.button
+                                whileTap={{ scale: 0.96 }}
+                                onClick={() => handleDownload(activeOrder)}
+                                className="flex items-center justify-center gap-2 bg-white text-black hover:bg-cyan-300 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+                              >
+                                <Download size={15} /> Download
+                              </motion.button>
+                            </div>
+
+                            {activeOrder.status === "Completed" &&
+                              (activeHasRated ? (
+                                <div className="w-full flex items-center justify-center gap-2 bg-emerald-500/10 text-emerald-300 py-3 rounded-xl text-xs font-mono font-bold border border-emerald-500/25">
+                                  <CheckCircle size={15} /> Experience Rated
+                                </div>
+                              ) : (
+                                <motion.button
+                                  whileTap={{ scale: 0.97 }}
+                                  onClick={() => {
+                                    setSelectedService(activeServiceId);
+                                    setShowModal(true);
+                                  }}
+                                  className="w-full flex items-center justify-center gap-2 bg-amber-400/15 text-amber-300 py-3 rounded-xl text-xs font-black uppercase tracking-wider border border-amber-400/35 hover:bg-amber-400 hover:text-black transition-all shadow-[0_0_20px_rgba(251,191,36,0.15)]"
+                                >
+                                  <Star size={15} fill="currentColor" /> Rate Experience
+                                </motion.button>
+                              ))}
+                          </div>
+                        )}
+
+                        <div className="pt-3 border-t border-white/[0.06] flex items-center justify-center gap-2 text-[10px] font-mono text-white/35">
+                          <ShieldCheck size={13} className="text-emerald-400" />
+                          Verified H&P Enterprise Invoice
                         </div>
-                      )}
-
-                      <span className="flex items-center gap-2 text-white/45 text-xs font-mono font-bold bg-white/[0.03] px-3.5 py-2 rounded-xl border border-white/[0.07] shrink-0">
-                        <CalendarDays size={14} className="text-cyan-400" />
-                        {new Date(order.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </SpotlightCard>
-                </motion.div>
-              );
-            })}
+                      </div>
+                    </SpotlightCard>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         )}
       </motion.div>
@@ -766,10 +913,8 @@ export default function MyOrders() {
                 Rate Experience
               </h2>
 
-              {/* Reactive Animated Character */}
               <MoodCharacter activeRating={activeRating} />
 
-              {/* Interactive Luxury Stars */}
               <div
                 className="flex gap-3 mb-7 justify-center"
                 onMouseLeave={() => setHoverRating(0)}
@@ -841,7 +986,7 @@ function StatusBadge({ status }) {
 
   return (
     <span
-      className={`px-3.5 py-1.5 rounded-xl text-[11px] font-mono font-bold uppercase tracking-wider border ${
+      className={`px-3 py-1 rounded-xl text-[10px] font-mono font-bold uppercase tracking-wider border ${
         map[status] || "bg-white/5 text-white/60 border-white/10"
       }`}
     >
