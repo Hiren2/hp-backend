@@ -4,29 +4,38 @@ const Notification = require("../models/Notification");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const getSmartAvatar = (name, dob) => {
-  try {
-    const birthDate = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
+// --- Pure-SVG Luxury Obsidian Default Emblem (Replaces Dicebear Cartoons) ---
+const getSmartAvatar = (name = "U", role = "user") => {
+  const r = String(role || "user").toLowerCase();
+  const initial = String(name || "U").trim().charAt(0).toUpperCase() || "U";
 
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
+  const themes = {
+    superadmin: { bg1: "#1C070E", bg2: "#050308", ac1: "#FB7185", ac2: "#E11D48" },
+    admin: { bg1: "#06131F", bg2: "#030308", ac1: "#22D3EE", ac2: "#38BDF8" },
+    manager: { bg1: "#19071F", bg2: "#05030A", ac1: "#E879F9", ac2: "#A855F7" },
+    user: { bg1: "#141008", bg2: "#05050A", ac1: "#FDE047", ac2: "#22D3EE" },
+  };
 
-    let style = "avataaars";
+  const t = themes[r] || themes.user;
 
-    if (age < 18) {
-      style = "adventurer";
-    } else if (age > 45) {
-      style = "bottts-neutral";
-    }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+        <stop stop-color="${t.bg1}"/>
+        <stop offset="1" stop-color="${t.bg2}"/>
+      </linearGradient>
+      <linearGradient id="ac" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+        <stop stop-color="${t.ac1}"/>
+        <stop offset="1" stop-color="${t.ac2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" rx="60" fill="url(#bg)"/>
+    <circle cx="60" cy="60" r="54" stroke="url(#ac)" stroke-opacity="0.55" stroke-width="2.5"/>
+    <circle cx="60" cy="60" r="46" stroke="url(#ac)" stroke-opacity="0.2" stroke-width="1"/>
+    <text x="60" y="74" text-anchor="middle" fill="url(#ac)" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="900">${initial}</text>
+  </svg>`;
 
-    return `https://api.dicebear.com/7.x/${style}/svg?seed=${encodeURIComponent(name)}`;
-  } catch (err) {
-    return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`;
-  }
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
 const register = async (req, res) => {
@@ -47,7 +56,7 @@ const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const smartImage = getSmartAvatar(name, dob);
+    const smartImage = getSmartAvatar(name, "user");
 
     const user = await User.create({
       name,
@@ -130,8 +139,9 @@ const login = async (req, res) => {
 
     user.lastLogin = new Date();
 
-    if (!user.image) {
-      user.image = getSmartAvatar(user.name, user.dob);
+    // Auto-upgrade missing or old Dicebear cartoon avatars to Luxury Obsidian Emblem
+    if (!user.image || user.image.includes("api.dicebear.com")) {
+      user.image = getSmartAvatar(user.name, user.role);
     }
 
     await user.save({ validateBeforeSave: false });
