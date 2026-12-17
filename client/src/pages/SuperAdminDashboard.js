@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import api from "../api/api";
 import GlobalLoader from "../components/GlobalLoader";
 
@@ -27,7 +28,10 @@ import {
   TrendingUp,
   Clock,
   CheckCircle,
-  XCircle
+  XCircle,
+  ArrowRight,
+  FileText,
+  Zap
 } from "lucide-react";
 
 const COLORS = ["#f59e0b", "#22d3ee", "#f43f5e"];
@@ -36,16 +40,16 @@ const staggerContainer = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: { staggerChildren: 0.08 }
+    transition: { staggerChildren: 0.06 }
   }
 };
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 18 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 70, damping: 16 }
+    transition: { type: "spring", stiffness: 90, damping: 18 }
   }
 };
 
@@ -82,9 +86,74 @@ function SpotlightCard({
   );
 }
 
+// --- V25 Glowing Circular SVG Ring Gauge ---
+function CircularGauge({
+  percentage,
+  label,
+  sublabel,
+  gradId,
+  fromColor,
+  toColor
+}) {
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center justify-center">
+      <div className="relative w-32 h-32 flex items-center justify-center">
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            stroke="rgba(255,255,255,0.07)"
+            strokeWidth="8"
+            fill="none"
+          />
+          <motion.circle
+            cx="60"
+            cy="60"
+            r={radius}
+            stroke={`url(#${gradId})`}
+            strokeWidth="8"
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={circumference}
+            initial={{ strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset: offset }}
+            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+          />
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={fromColor} />
+              <stop offset="100%" stopColor={toColor} />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-black text-white tracking-tighter">
+            {clamped}%
+          </span>
+          <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/45 mt-0.5">
+            {label}
+          </span>
+        </div>
+      </div>
+      {sublabel && (
+        <p className="text-[10px] font-mono text-white/40 uppercase tracking-widest mt-2.5 text-center">
+          {sublabel}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SuperAdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -117,11 +186,28 @@ export default function SuperAdminDashboard() {
 
   const pendingTotal = stats?.pendingOrders || 0;
   const rejectedTotal = stats?.rejectedOrders || 0;
+  const totalOrders = stats?.totalOrders || 0;
+
+  const fulfillmentRate =
+    approvedTotal + rejectedTotal > 0
+      ? Math.round((approvedTotal / (approvedTotal + rejectedTotal)) * 100)
+      : 0;
+
+  const clearanceRate =
+    totalOrders > 0
+      ? Math.round(((approvedTotal + rejectedTotal) / totalOrders) * 100)
+      : 0;
 
   const chartData = [
     { name: "Pending", value: pendingTotal },
     { name: "Approved", value: approvedTotal },
     { name: "Rejected", value: rejectedTotal }
+  ];
+
+  const tabs = [
+    { id: "overview", label: "Overview", icon: <Server size={14} /> },
+    { id: "analytics", label: "Analytics", icon: <PieIcon size={14} /> },
+    { id: "governance", label: "Governance", icon: <ShieldCheck size={14} /> }
   ];
 
   return (
@@ -139,14 +225,14 @@ export default function SuperAdminDashboard() {
         animate="show"
         className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
       >
-        {/* Root Command Header */}
+        {/* V25 Root Command Header + Talmo Pill Switcher */}
         <motion.div variants={fadeUp}>
           <SpotlightCard
             glowColor="rgba(244,63,94,0.18)"
             className="bg-[#080B14]/90 backdrop-blur-3xl p-6 sm:p-8 rounded-[2rem] border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.8)]"
           >
             <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-rose-500 via-white to-cyan-400" />
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
                   <Sparkles size={12} /> Tier 04 :: Root Override
@@ -165,20 +251,71 @@ export default function SuperAdminDashboard() {
                 </p>
               </div>
 
-              <div className="bg-emerald-500/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-emerald-500/25 flex items-center gap-2.5 shrink-0 w-fit">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]" />
-                <span className="text-xs font-mono font-bold tracking-wider uppercase text-emerald-300">
-                  System Secure
-                </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="bg-emerald-500/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-emerald-500/25 flex items-center gap-2.5 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]" />
+                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-emerald-300">
+                    System Secure
+                  </span>
+                </div>
+
+                <Link
+                  to="/superadmin/audit-logs"
+                  className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-rose-500 hover:text-white border border-white/15 hover:border-rose-400 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
+                >
+                  <FileText size={14} /> Audit Logs
+                </Link>
               </div>
+            </div>
+
+            {/* Talmo Instant Pill Switcher + Manage Admins Jump */}
+            <div className="mt-6 pt-5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex flex-wrap items-center p-1.5 rounded-2xl sm:rounded-full bg-black/60 border border-white/[0.08] backdrop-blur-xl">
+                {tabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`relative px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
+                        isActive
+                          ? "text-black"
+                          : "text-white/55 hover:text-white"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="superAdminDashPill"
+                          transition={{
+                            type: "spring",
+                            stiffness: 350,
+                            damping: 30
+                          }}
+                          className="absolute inset-0 rounded-full bg-gradient-to-r from-rose-400 via-white to-cyan-300 shadow-[0_0_20px_rgba(244,63,94,0.4)]"
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-1.5">
+                        {tab.icon} {tab.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Link
+                to="/superadmin/manage-roles"
+                className="text-xs font-mono font-bold text-rose-300 hover:text-rose-200 transition-colors flex items-center gap-1.5"
+              >
+                Manage Admins & Roles <ArrowRight size={14} />
+              </Link>
             </div>
           </SpotlightCard>
         </motion.div>
 
-        {/* Core KPI Grid */}
+        {/* Core KPI Grid (Always Visible) */}
         <motion.div
           variants={fadeUp}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
           <StatCard
             title="Total Users"
@@ -194,7 +331,7 @@ export default function SuperAdminDashboard() {
           />
           <StatCard
             title="Total Orders"
-            value={stats?.totalOrders || 0}
+            value={totalOrders}
             icon={<Package size={20} />}
             theme="fuchsia"
           />
@@ -206,171 +343,241 @@ export default function SuperAdminDashboard() {
           />
         </motion.div>
 
-        {/* Platform Health Overview */}
-        <motion.div variants={fadeUp}>
-          <SpotlightCard
-            glowColor="rgba(34,211,238,0.12)"
-            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
-          >
-            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
-              <span className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
-                <Server size={16} />
-              </span>
-              Platform Health Overview
-            </h2>
+        {/* Instant Morphing Tab Content */}
+        <AnimatePresence mode="wait">
+          {activeTab === "overview" && (
+            <motion.div
+              key="overview"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+            >
+              {/* Left: Platform Health Overview */}
+              <SpotlightCard
+                glowColor="rgba(34,211,238,0.12)"
+                className="lg:col-span-7 bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col justify-between"
+              >
+                <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
+                  <span className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
+                    <Server size={16} />
+                  </span>
+                  Platform Health Overview
+                </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <HealthCard
-                title="Pending Queue"
-                value={pendingTotal}
-                color="amber"
-                icon={<Clock size={18} />}
-              />
-              <HealthCard
-                title="Approved Flow"
-                value={approvedTotal}
-                color="emerald"
-                icon={<CheckCircle size={18} />}
-              />
-              <HealthCard
-                title="Rejected Requests"
-                value={rejectedTotal}
-                color="rose"
-                icon={<XCircle size={18} />}
-              />
-            </div>
-          </SpotlightCard>
-        </motion.div>
-
-        {/* Analytics & Platform Insights Row */}
-        <motion.div
-          variants={fadeUp}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-5"
-        >
-          {/* Pie Chart */}
-          <SpotlightCard
-            glowColor="rgba(34,211,238,0.14)"
-            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
-          >
-            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
-              <span className="p-2 bg-indigo-500/10 border border-indigo-500/25 rounded-xl text-indigo-400">
-                <PieIcon size={16} />
-              </span>
-              Order Status Analytics
-            </h2>
-
-            <div className="h-[280px]">
-              {chartData.every((d) => d.value === 0) ? (
-                <div className="h-full flex items-center justify-center text-white/35 text-sm font-medium border border-dashed border-white/10 rounded-2xl">
-                  No data available
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <HealthCard
+                    title="Pending Queue"
+                    value={pendingTotal}
+                    color="amber"
+                    icon={<Clock size={18} />}
+                  />
+                  <HealthCard
+                    title="Approved Flow"
+                    value={approvedTotal}
+                    color="emerald"
+                    icon={<CheckCircle size={18} />}
+                  />
+                  <HealthCard
+                    title="Rejected"
+                    value={rejectedTotal}
+                    color="rose"
+                    icon={<XCircle size={18} />}
+                  />
                 </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={chartData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={65}
-                      outerRadius={98}
-                      paddingAngle={6}
-                      label={{ fontSize: 12, fill: "#94a3b8", fontWeight: 700 }}
-                    >
-                      {chartData.map((_, i) => (
-                        <Cell
-                          key={i}
-                          fill={COLORS[i % COLORS.length]}
-                          stroke="#080B14"
-                          strokeWidth={3}
+              </SpotlightCard>
+
+              {/* Right: V25 Dual Circular SVG Gauges */}
+              <SpotlightCard
+                glowColor="rgba(244,63,94,0.14)"
+                className="lg:col-span-5 bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 bg-rose-500/10 border border-rose-500/25 rounded-xl text-rose-400">
+                      <Zap size={18} />
+                    </div>
+                    <h3 className="font-black uppercase tracking-wider text-white text-sm">
+                      Root Telemetry
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab("analytics")}
+                    className="text-[11px] font-mono font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1"
+                  >
+                    Charts <ArrowRight size={13} />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 py-2">
+                  <CircularGauge
+                    percentage={fulfillmentRate}
+                    label="Fulfilled"
+                    sublabel="Approval Ratio"
+                    gradId="superFulfillGrad"
+                    fromColor="#FB7185"
+                    toColor="#22D3EE"
+                  />
+                  <CircularGauge
+                    percentage={clearanceRate}
+                    label="Cleared"
+                    sublabel="Queue Velocity"
+                    gradId="superClearGrad"
+                    fromColor="#22D3EE"
+                    toColor="#34D399"
+                  />
+                </div>
+              </SpotlightCard>
+            </motion.div>
+          )}
+
+          {activeTab === "analytics" && (
+            <motion.div
+              key="analytics"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+            >
+              {/* Pie Chart */}
+              <SpotlightCard
+                glowColor="rgba(34,211,238,0.14)"
+                className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+              >
+                <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+                  <span className="p-2 bg-indigo-500/10 border border-indigo-500/25 rounded-xl text-indigo-400">
+                    <PieIcon size={16} />
+                  </span>
+                  Order Status Analytics
+                </h2>
+
+                <div className="h-[280px]">
+                  {chartData.every((d) => d.value === 0) ? (
+                    <div className="h-full flex items-center justify-center text-white/35 text-sm font-medium border border-dashed border-white/10 rounded-2xl">
+                      No data available
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={65}
+                          outerRadius={98}
+                          paddingAngle={6}
+                          label={{
+                            fontSize: 12,
+                            fill: "#94a3b8",
+                            fontWeight: 700
+                          }}
+                        >
+                          {chartData.map((_, i) => (
+                            <Cell
+                              key={i}
+                              fill={COLORS[i % COLORS.length]}
+                              stroke="#080B14"
+                              strokeWidth={3}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "14px",
+                            border: "1px solid rgba(255,255,255,0.12)",
+                            boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
+                            fontSize: "13px",
+                            backgroundColor: "#090D18",
+                            color: "#f8fafc"
+                          }}
+                          itemStyle={{ fontWeight: "bold", color: "#22d3ee" }}
                         />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "14px",
-                        border: "1px solid rgba(255,255,255,0.12)",
-                        boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
-                        fontSize: "13px",
-                        backgroundColor: "#090D18",
-                        color: "#f8fafc"
-                      }}
-                      itemStyle={{ fontWeight: "bold", color: "#22d3ee" }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </SpotlightCard>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </SpotlightCard>
 
-          {/* Platform Insights */}
-          <SpotlightCard
-            glowColor="rgba(217,70,239,0.14)"
-            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col"
-          >
-            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
-              <span className="p-2 bg-fuchsia-500/10 border border-fuchsia-500/25 rounded-xl text-fuchsia-400">
-                <TrendingUp size={16} />
-              </span>
-              Platform Insights
-            </h2>
+              {/* Platform Insights */}
+              <SpotlightCard
+                glowColor="rgba(217,70,239,0.14)"
+                className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col"
+              >
+                <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white">
+                  <span className="p-2 bg-fuchsia-500/10 border border-fuchsia-500/25 rounded-xl text-fuchsia-400">
+                    <TrendingUp size={16} />
+                  </span>
+                  Platform Insights
+                </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
-              <Insight
-                text={`${stats?.totalUsers || 0} Active Users`}
-                color="cyan"
-              />
-              <Insight
-                text={`${stats?.totalServices || 0} Hosted Services`}
-                color="indigo"
-              />
-              <Insight
-                text={`${stats?.totalOrders || 0} Total Orders`}
-                color="fuchsia"
-              />
-              <Insight text={`${pendingTotal} Pending`} color="amber" />
-              <Insight text={`${approvedTotal} Fulfilled`} color="emerald" />
-              <Insight text={`${rejectedTotal} Blocked`} color="rose" />
-            </div>
-          </SpotlightCard>
-        </motion.div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
+                  <Insight
+                    text={`${stats?.totalUsers || 0} Active Users`}
+                    color="cyan"
+                  />
+                  <Insight
+                    text={`${stats?.totalServices || 0} Hosted Services`}
+                    color="indigo"
+                  />
+                  <Insight
+                    text={`${totalOrders} Total Orders`}
+                    color="fuchsia"
+                  />
+                  <Insight text={`${pendingTotal} Pending`} color="amber" />
+                  <Insight text={`${approvedTotal} Fulfilled`} color="emerald" />
+                  <Insight text={`${rejectedTotal} Blocked`} color="rose" />
+                </div>
+              </SpotlightCard>
+            </motion.div>
+          )}
 
-        {/* Security & Governance */}
-        <motion.div variants={fadeUp}>
-          <SpotlightCard
-            glowColor="rgba(52,211,153,0.12)"
-            className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
-          >
-            <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
-              <span className="p-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-400">
-                <ShieldCheck size={16} />
-              </span>
-              Security & Governance
-            </h2>
+          {activeTab === "governance" && (
+            <motion.div
+              key="governance"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <SpotlightCard
+                glowColor="rgba(52,211,153,0.12)"
+                className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+              >
+                <h2 className="text-base font-black uppercase tracking-wider mb-6 flex items-center gap-2.5 text-white pb-4 border-b border-white/[0.07]">
+                  <span className="p-2 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-400">
+                    <ShieldCheck size={16} />
+                  </span>
+                  Security & Governance
+                </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <SecurityCard
-                icon={<FileKey size={20} />}
-                title="Role Access Logs"
-                value="Tracked via immutable audit records"
-                color="indigo"
-              />
-              <SecurityCard
-                icon={<ShieldAlert size={20} />}
-                title="Failed Authentications"
-                value="Zero critical breaches detected"
-                color="emerald"
-              />
-              <SecurityCard
-                icon={<Lock size={20} />}
-                title="System Governance"
-                value="SuperAdmin root override active"
-                color="rose"
-              />
-            </div>
-          </SpotlightCard>
-        </motion.div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <SecurityCard
+                    icon={<FileKey size={20} />}
+                    title="Role Access Logs"
+                    value="Tracked via immutable audit records"
+                    color="indigo"
+                  />
+                  <SecurityCard
+                    icon={<ShieldAlert size={20} />}
+                    title="Failed Authentications"
+                    value="Zero critical breaches detected"
+                    color="emerald"
+                  />
+                  <SecurityCard
+                    icon={<Lock size={20} />}
+                    title="System Governance"
+                    value="SuperAdmin root override active"
+                    color="rose"
+                  />
+                </div>
+              </SpotlightCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </div>
   );
