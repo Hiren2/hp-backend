@@ -43,9 +43,7 @@ import {
   HeartPulse,
   Store,
   Building2,
-  Play,
-  Film,
-  Layers as LayersIcon
+  Play
 } from "lucide-react";
 
 // --- Framer Motion Variants ---
@@ -423,21 +421,42 @@ function SpotlightCard({
   );
 }
 
-// --- NEW: Video-Ready Luxury Showcase Stage (Supports .mp4 or Animated Cinema Stage) ---
-function VideoShowcaseStage({ videoSrc = "", onOpenDemo }) {
-  const videoRef = useRef(null);
-  const [playing, setPlaying] = useState(true);
+// --- Pure Animated RBAC Motion Reel (No External Video Required) ---
+function VideoShowcaseStage({ onOpenDemo }) {
+  const [activeScene, setActiveScene] = useState(0);
 
-  const togglePlay = () => {
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play().catch(() => {});
-      setPlaying(true);
-    } else {
-      videoRef.current.pause();
-      setPlaying(false);
+  const scenes = [
+    {
+      tag: "01 • LIVE SANDBOX BLUEPRINT",
+      title: "Service & Order Commerce Flow",
+      subtitle:
+        "The live service cart & order queue shows our RBAC engine running real workflows end-to-end.",
+      metric: "CART → PIPELINE → AUDIT • LIVE"
+    },
+    {
+      tag: "02 • READY-TO-USE RBAC CORE",
+      title: "Pre-Built Roles, Guards & Dashboards",
+      subtitle:
+        "Skip rebuilding permissions from scratch—every role has isolated access, approvals, and state tracking.",
+      metric: "4 TIERS • ZERO PRIVILEGE LEAK"
+    },
+    {
+      tag: "03 • MULTI-DOMAIN ADAPTABILITY",
+      title: "Marketplaces, Schools, Hospitals & Ops",
+      subtitle:
+        "Same ready RBAC backbone adapts across real-world organizations with domain-specific roles and flows.",
+      metric: "PLUG-AND-PLAY • ENTERPRISE SCALE"
     }
-  };
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveScene((prev) => (prev + 1) % scenes.length);
+    }, 3600);
+    return () => clearInterval(interval);
+  }, [scenes.length]);
+
+  const current = scenes[activeScene];
 
   return (
     <ScrollScene className="py-24 sm:py-32 relative z-10">
@@ -445,7 +464,7 @@ function VideoShowcaseStage({ videoSrc = "", onOpenDemo }) {
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
-              <Film size={12} /> Motion Blueprint Stage
+              <Play size={12} className="fill-fuchsia-300" /> Animated Blueprint Reel
             </div>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.95]">
               ONE RBAC ENGINE.{" "}
@@ -456,104 +475,179 @@ function VideoShowcaseStage({ videoSrc = "", onOpenDemo }) {
           </div>
 
           <p className="text-white/50 text-sm max-w-md font-medium leading-relaxed">
-            The live commerce cart & service flow you see in the sandbox is our{" "}
-            <span className="text-white font-semibold">working RBAC blueprint</span>—ready to power marketplaces, schools, hospitals, and enterprise portals.
+            The live marketplace & service cart in our sandbox is our{" "}
+            <span className="text-white font-semibold">working RBAC blueprint</span>—built to scale into marketplaces, schools, hospitals, and enterprises.
           </p>
         </div>
 
         <SpotlightCard
-          glowColor="rgba(217,70,239,0.16)"
-          className="bg-[#070A14]/90 backdrop-blur-3xl rounded-[2.25rem] border border-white/[0.12] shadow-[0_35px_110px_rgba(0,0,0,0.9)] overflow-hidden"
+          glowColor="rgba(217,70,239,0.18)"
+          className="bg-[#070A14]/95 backdrop-blur-3xl rounded-[2.25rem] border border-white/[0.12] shadow-[0_35px_110px_rgba(0,0,0,0.9)] overflow-hidden"
         >
-          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-fuchsia-500 via-white to-cyan-400 z-20" />
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-fuchsia-500 via-cyan-300 to-emerald-400 z-20" />
 
-          {videoSrc ? (
-            <div className="relative aspect-video w-full bg-black">
-              <video
-                ref={videoRef}
-                src={videoSrc}
-                autoPlay
-                loop
-                muted
-                playsInline
-                className="w-full h-full object-cover"
+          <div className="relative min-h-[420px] sm:min-h-[460px] p-6 sm:p-10 flex flex-col justify-between overflow-hidden">
+            {/* Animated Ambient Energy Rings & Sweeping Beam */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <motion.div
+                animate={{ rotate: 360, scale: [1, 1.12, 1] }}
+                transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
+                className="w-[460px] h-[460px] rounded-full border border-cyan-400/15 blur-[1px]"
+                style={{
+                  position: "absolute",
+                  right: "-120px",
+                  top: "-120px"
+                }}
               />
-              <button
-                type="button"
-                onClick={togglePlay}
-                className="absolute bottom-5 right-5 z-20 px-4 py-2 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-xs font-mono font-bold uppercase tracking-wider text-white flex items-center gap-2 backdrop-blur-md transition-all"
+              <motion.div
+                animate={{ rotate: -360 }}
+                transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
+                className="w-[340px] h-[340px] rounded-full border border-dashed border-fuchsia-400/20"
+                style={{
+                  position: "absolute",
+                  left: "-90px",
+                  bottom: "-90px"
+                }}
+              />
+              <motion.div
+                animate={{ x: ["-100%", "200%"] }}
+                transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+                className="w-1/2 h-[2px] bg-gradient-to-r from-transparent via-cyan-300/60 to-transparent"
+                style={{ position: "absolute", top: "48%" }}
+              />
+            </div>
+
+            {/* Top Header Bar + Scene Selector Pills */}
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+              <div className="flex items-center gap-2.5 text-xs font-mono text-white/70">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
+                <span>HP_MOTION_ENGINE // CONTINUOUS_REEL</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {scenes.map((sc, idx) => (
+                  <button
+                    key={sc.tag}
+                    type="button"
+                    onClick={() => setActiveScene(idx)}
+                    className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider transition-all ${
+                      activeScene === idx
+                        ? "bg-white text-black shadow-[0_0_20px_rgba(34,211,238,0.4)]"
+                        : "bg-white/[0.05] text-white/50 hover:text-white border border-white/10"
+                    }`}
+                  >
+                    0{idx + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Center Animated Motion Stage */}
+            <div className="relative z-10 my-8 grid lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeScene}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -18 }}
+                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[10px] font-mono font-black uppercase tracking-[0.22em] text-cyan-300">
+                      {current.tag}
+                    </span>
+                    <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.02]">
+                      {current.title}
+                    </h3>
+                    <p className="text-white/55 text-sm sm:text-base max-w-xl leading-relaxed">
+                      {current.subtitle}
+                    </p>
+                    <div className="pt-1 text-xs font-mono font-bold text-emerald-300">
+                      {current.metric}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Right Animated Pulse Equalizer / Role Flow Visual */}
+              <div className="lg:col-span-5">
+                <div className="p-6 rounded-3xl bg-black/60 border border-white/[0.09] backdrop-blur-xl space-y-4">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-white/45 uppercase tracking-widest">
+                    <span>RBAC Motion Matrix</span>
+                    <span className="text-cyan-300">ANIMATING</span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2.5 items-end h-32 pt-3">
+                    {[
+                      { label: "USER", h: ["45%", "85%", "55%"], clr: "from-cyan-500/40 to-cyan-300" },
+                      { label: "MGR", h: ["75%", "45%", "90%"], clr: "from-fuchsia-500/40 to-fuchsia-300" },
+                      { label: "ADMIN", h: ["60%", "95%", "65%"], clr: "from-emerald-500/40 to-emerald-300" },
+                      { label: "ROOT", h: ["85%", "60%", "95%"], clr: "from-rose-500/40 to-rose-300" }
+                    ].map((col) => (
+                      <div
+                        key={col.label}
+                        className="flex flex-col items-center gap-2 h-full justify-end"
+                      >
+                        <div className="w-full h-full bg-white/[0.03] rounded-xl border border-white/[0.06] p-1 flex items-end overflow-hidden">
+                          <motion.div
+                            animate={{ height: col.h }}
+                            transition={{
+                              duration: 2.8,
+                              repeat: Infinity,
+                              repeatType: "mirror",
+                              ease: "easeInOut"
+                            }}
+                            className={`w-full rounded-lg bg-gradient-to-t ${col.clr}`}
+                          />
+                        </div>
+                        <span className="text-[10px] font-mono font-bold text-white/55">
+                          {col.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Progress Bars + CTA */}
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-white/[0.08]">
+              <div className="flex items-center gap-2.5 w-full sm:w-64">
+                {scenes.map((sc, idx) => (
+                  <div
+                    key={sc.tag}
+                    onClick={() => setActiveScene(idx)}
+                    className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden cursor-pointer"
+                  >
+                    <motion.div
+                      initial={{ width: "0%" }}
+                      animate={{
+                        width:
+                          activeScene === idx
+                            ? "100%"
+                            : activeScene > idx
+                            ? "100%"
+                            : "0%"
+                      }}
+                      transition={{
+                        duration: activeScene === idx ? 3.6 : 0.3,
+                        ease: "linear"
+                      }}
+                      className="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <MagneticButton
+                onClick={onOpenDemo}
+                className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 text-black font-black text-xs uppercase tracking-widest inline-flex items-center gap-2 shrink-0 w-fit"
               >
-                <Play size={14} className="text-cyan-300" />
-                {playing ? "Pause Reel" : "Play Reel"}
-              </button>
+                Open Live Blueprint <ArrowRight size={14} />
+              </MagneticButton>
             </div>
-          ) : (
-            <div className="relative min-h-[380px] sm:min-h-[440px] p-6 sm:p-10 flex flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_20%,rgba(34,211,238,0.14),transparent_70%)]">
-              {/* Top Cinema Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-                <div className="flex items-center gap-2.5 text-xs font-mono text-white/65">
-                  <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-400 animate-pulse" />
-                  <span>RBAC_BLUEPRINT_REEL // COMMERCE_SANDBOX_01</span>
-                </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-3 py-1 rounded-full">
-                  Video-Ready Frame
-                </span>
-              </div>
-
-              {/* Center Live Blueprint Story */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 my-8">
-                <div className="p-5 rounded-2xl bg-black/50 border border-white/[0.08]">
-                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300 mb-2">
-                    01 • What You See Now
-                  </p>
-                  <h3 className="text-lg font-black text-white mb-1.5">
-                    Service & Order Blueprint
-                  </h3>
-                  <p className="text-xs text-white/50 leading-relaxed">
-                    Browse services, cart, checkout, order pipeline, reviews, and audit logs running end-to-end.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-black/50 border border-fuchsia-400/25">
-                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-fuchsia-300 mb-2">
-                    02 • The Real Product
-                  </p>
-                  <h3 className="text-lg font-black text-white mb-1.5">
-                    Ready-to-Use RBAC Core
-                  </h3>
-                  <p className="text-xs text-white/50 leading-relaxed">
-                    Pre-built role permissions, guarded APIs, dashboards, and approval flows without rebuilding auth/RBAC from scratch.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-black/50 border border-emerald-400/25">
-                  <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-300 mb-2">
-                    03 • Where It Fits
-                  </p>
-                  <h3 className="text-lg font-black text-white mb-1.5">
-                    Any Multi-Role Organization
-                  </h3>
-                  <p className="text-xs text-white/50 leading-relaxed">
-                    Adaptable across Marketplaces, Schools, Hospitals, and Enterprises with domain-specific workflows.
-                  </p>
-                </div>
-              </div>
-
-              {/* Bottom CTA Strip */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
-                <p className="text-xs font-mono text-white/45">
-                  Tip: Pass a <span className="text-cyan-300">videoSrc</span> URL to{" "}
-                  <span className="text-white/80">&lt;VideoShowcaseStage /&gt;</span> anytime to play your custom walkthrough video.
-                </p>
-                <MagneticButton
-                  onClick={onOpenDemo}
-                  className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 text-black font-black text-xs uppercase tracking-widest inline-flex items-center gap-2 shrink-0"
-                >
-                  Open Live Blueprint <ArrowRight size={14} />
-                </MagneticButton>
-              </div>
-            </div>
-          )}
+          </div>
         </SpotlightCard>
       </div>
     </ScrollScene>
@@ -1633,11 +1727,8 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Video-Ready Luxury Showcase Stage */}
-      <VideoShowcaseStage
-        videoSrc=""
-        onOpenDemo={() => setDemoOpen(true)}
-      />
+      {/* Pure Animated RBAC Motion Reel */}
+      <VideoShowcaseStage onOpenDemo={() => setDemoOpen(true)} />
 
       {/* Multi-Domain Blueprints (Marketplaces, Schools, Hospitals, Enterprises) */}
       <DomainBlueprintsSection onOpenDemo={() => setDemoOpen(true)} />
