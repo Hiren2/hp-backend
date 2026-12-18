@@ -2,30 +2,34 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
 
+const BLOCKED_STATUSES = ["suspended", "blocked", "deactivated"];
+
 const authenticate = async (req, res, next) => {
   try {
     let token;
 
     if (
       req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer")
+      req.headers.authorization.startsWith("Bearer ")
     ) {
-      token = req.headers.authorization.split(" ")[1];
+      token = req.headers.authorization.split(" ")[1]?.trim();
     }
 
-    if (!token) {
-      return res.status(401).json({ message: "No token, authentication denied" });
+    if (!token || token === "null" || token === "undefined") {
+      return res
+        .status(401)
+        .json({ message: "No token, authentication denied" });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
     const user = await User.findById(decoded.id).select("-password");
 
     if (!user) {
       return res.status(401).json({ message: "User not found" });
     }
 
-    if (user.accountStatus === "suspended") {
+    const status = String(user.accountStatus || "").toLowerCase();
+    if (BLOCKED_STATUSES.includes(status)) {
       return res.status(403).json({
         message: "Account suspended. Contact administrator.",
       });
@@ -33,25 +37,51 @@ const authenticate = async (req, res, next) => {
 
     req.user = user;
 
-    // --- FAANG-LEVEL DEMO PROTECTION LAYER START ---
-    // Allowed POST/PUT so demo users can test the platform with their own fake data.
-    // Only DELETE operations are blocked to prevent accidental data wipes.
-    if (req.user.isDemo && ['DELETE'].includes(req.method)) {
-      
-      if (req.originalUrl.includes('/chat') || req.originalUrl.includes('/bot') || req.originalUrl.includes('/gemini')) {
-        return next();
-      }
+    // --- SANDBOX / DEMO PROTECTION LAYER ---
+    if (req.user.isDemo) {
+      const url = String(req.originalUrl || "").toLowerCase();
+      const method = req.method.toUpperCase();
 
-      return res.status(403).json({
-        message: "Sandbox Mode Active: Deletion is locked in demo mode."
-      });
+      // Allow AI chatbot endpoints freely
+      const isBotRoute =
+        url.includes("/chat") ||
+        url.includes("/bot") ||
+        url.includes("/gemini");
+
+      if (!isBotRoute) {
+        // 1. Block all DELETE operations to prevent data wipes
+        if (method === "DELETE") {
+          return res.status(403).json({
+            message: "Sandbox Mode Active: Deletion is locked in demo mode.",
+          });
+        }
+
+        // 2. Prevent demo visitors from hijacking demo account credentials or mutating roles/suspensions
+        const isSensitiveAccountMutation =
+          ["POST", "PUT", "PATCH"].includes(method) &&
+          (url.includes("change-password") ||
+            url.includes("reset-password") ||
+            url.includes("manage-roles") ||
+            url.includes("/role") ||
+            url.includes("/suspend"));
+
+        if (isSensitiveAccountMutation) {
+          return res.status(403).json({
+            message:
+              "Sandbox Mode Active: Credential & privilege mutations are locked in demo mode.",
+          });
+        }
+      }
     }
-    // --- DEMO PROTECTION LAYER END ---
 
     next();
   } catch (err) {
     console.error("AUTH ERROR:", err.message);
-    res.status(401).json({ message: "Token invalid" });
+    const message =
+      err.name === "TokenExpiredError"
+        ? "Session expired. Please login again."
+        : "Token invalid";
+    res.status(401).json({ message });
   }
 };
 
@@ -70,6 +100,11 @@ const authorizeRoles = (...roles) => {
             action: "UNAUTHORIZED_ACCESS_ATTEMPT",
             target: "ProtectedRoute",
             severity: "warning",
+            meta: {
+              message: `Blocked ${req.method} ${req.originalUrl} (required: ${roles.join(", ")})`,
+              from: req.user.role,
+              to: roles.join("/"),
+            },
           });
         } catch (logErr) {
           console.error("AUDIT LOG FAILED:", logErr.message);
@@ -90,6 +125,6 @@ const authorizeRoles = (...roles) => {
 
 module.exports = {
   authenticate,
-  protect: authenticate, 
-  authorizeRoles, 
+  protect: authenticate,
+  authorizeRoles,
 };
