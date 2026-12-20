@@ -37,26 +37,24 @@ const authenticate = async (req, res, next) => {
 
     req.user = user;
 
-    // --- SANDBOX / DEMO PROTECTION LAYER ---
     if (req.user.isDemo) {
       const url = String(req.originalUrl || "").toLowerCase();
       const method = req.method.toUpperCase();
 
-      // Allow AI chatbot endpoints freely
       const isBotRoute =
         url.includes("/chat") ||
         url.includes("/bot") ||
         url.includes("/gemini");
 
+      const isSafeDemoDelete = url.startsWith("/api/notifications");
+
       if (!isBotRoute) {
-        // 1. Block all DELETE operations to prevent data wipes
-        if (method === "DELETE") {
+        if (method === "DELETE" && !isSafeDemoDelete) {
           return res.status(403).json({
             message: "Sandbox Mode Active: Deletion is locked in demo mode.",
           });
         }
 
-        // 2. Prevent demo visitors from hijacking demo account credentials or mutating roles/suspensions
         const isSensitiveAccountMutation =
           ["POST", "PUT", "PATCH"].includes(method) &&
           (url.includes("change-password") ||
