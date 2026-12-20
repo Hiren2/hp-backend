@@ -12,6 +12,7 @@ const {
   updateUserRole,
   updateUserStatus,
   getAuditLogs,
+  resetDemoSandbox
 } = require("../controllers/adminController");
 
 const { getAllOrders } = require("../controllers/orderController");
@@ -30,7 +31,7 @@ const validateObjectId = (req, res, next) => {
 const preventSelfMutation = (req, res, next) => {
   if (req.user && String(req.user._id) === String(req.params.id)) {
     return res.status(400).json({
-      message: "You cannot modify your own role or account status.",
+      message: "You cannot modify your own role or account status."
     });
   }
   next();
@@ -53,7 +54,7 @@ const guardRoleUpdate = (req, res, next) => {
     req.user.role !== "superadmin"
   ) {
     return res.status(403).json({
-      message: "Only SuperAdmin can assign Admin or SuperAdmin roles.",
+      message: "Only SuperAdmin can assign Admin or SuperAdmin roles."
     });
   }
 
@@ -92,5 +93,13 @@ router.put(
 router.get("/orders", authenticate, adminMiddleware, getAllOrders);
 
 router.get("/audit-logs", authenticate, superAdminMiddleware, getAuditLogs);
+
+// 1-Click Auto-Healing Demo Sandbox Reset (SuperAdmin Only, Strictly isDemo Isolated)
+router.post(
+  "/sandbox/reset",
+  authenticate,
+  superAdminMiddleware,
+  resetDemoSandbox
+);
 
 module.exports = router;
