@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Outlet,
   NavLink,
@@ -9,6 +9,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { getUser, logout, listenToLogout } from "../utils/auth";
 import { useCart } from "../context/CartContext";
+import { useDomain } from "../context/DomainContext";
 import NotificationBell from "./NotificationBell";
 import Chatbot from "./Chatbot";
 import api from "../utils/api";
@@ -33,7 +34,8 @@ import {
   Star,
   BarChart3,
   FileText,
-  Sparkles
+  Sparkles,
+  Globe
 } from "lucide-react";
 
 // --- Luxury Pure-Code SVG Brand Emblem ---
@@ -185,27 +187,31 @@ function SidebarItem({
 export default function Layout() {
   const [user, setUser] = useState(getUser());
   const { cartCount } = useCart();
+  const { domain, domainId, getRoleLabel } = useDomain();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [wishlistCount, setWishlistCount] = useState(0);
+
+  const labels = domain.labels;
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
     document.body.style.backgroundColor = "#030308";
   }, []);
 
-  const fetchWishlistCount = async () => {
+  const fetchWishlistCount = useCallback(async () => {
     try {
       const res = await api.get("/auth/wishlist");
-      if (res.data) {
+      if (Array.isArray(res.data)) {
         setWishlistCount(res.data.length);
       }
     } catch {
-      console.warn("Failed to fetch wishlist count");
+      // Silently ignore background wishlist count errors
     }
-  };
+  }, []);
 
+  // Safe event-driven sync (eliminates 3-second polling rate-limit risk)
   useEffect(() => {
     listenToLogout(() => {
       window.location.replace("/login");
@@ -215,33 +221,44 @@ export default function Layout() {
       setUser(getUser());
     };
 
-    window.addEventListener("userProfileUpdated", handleProfileUpdate);
+    const handleWishlistUpdate = () => {
+      const latest = getUser();
+      if (latest && latest.role === "user") {
+        fetchWishlistCount();
+      }
+    };
 
+    window.addEventListener("userProfileUpdated", handleProfileUpdate);
+    window.addEventListener("wishlistUpdated", handleWishlistUpdate);
+
+    return () => {
+      window.removeEventListener("userProfileUpdated", handleProfileUpdate);
+      window.removeEventListener("wishlistUpdated", handleWishlistUpdate);
+    };
+  }, [fetchWishlistCount]);
+
+  // Refresh wishlist count cleanly on navigation for client users
+  useEffect(() => {
     const current = getUser();
+    setUser(current);
     if (current && current.role === "user") {
       fetchWishlistCount();
     }
-
-    const interval = setInterval(() => {
-      const latestUser = getUser();
-      setUser(latestUser);
-      if (latestUser && latestUser.role === "user") {
-        fetchWishlistCount();
-      }
-    }, 3000);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("userProfileUpdated", handleProfileUpdate);
-    };
-  }, []);
+  }, [location.pathname, fetchWishlistCount]);
 
   if (!user) return <Navigate to="/login" replace />;
 
   const initial = user?.name?.charAt(0)?.toUpperCase() || "U";
   const profileImage = user?.image || null;
   const userRole = user.role?.toLowerCase()?.trim();
+  const roleDisplay = getRoleLabel(user?.role);
   const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
+
+  const domainAccentPill = {
+    marketplace: "bg-cyan-500/10 border-cyan-400/30 text-cyan-300",
+    hospital: "bg-emerald-500/10 border-emerald-400/30 text-emerald-300",
+    school: "bg-violet-500/10 border-violet-400/30 text-violet-300"
+  };
 
   const isDashboardActive = (role) => {
     if (role === "user") return ["/", "", "/dashboard"].includes(normalizedPath);
@@ -314,7 +331,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <ShoppingCart size={15} /> Services
+              <ShoppingCart size={15} /> {labels.services}
             </NavLink>
             <NavLink
               to="/wishlist"
@@ -322,7 +339,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <Heart size={15} className="text-rose-400" /> Wishlist
+              <Heart size={15} className="text-rose-400" /> {labels.wishlist}
               {wishlistCount > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">
                   {wishlistCount}
@@ -335,7 +352,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <Package size={15} /> Cart
+              <Package size={15} /> {labels.cart}
               <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px]">
                 {cartCount}
               </span>
@@ -346,7 +363,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <ClipboardList size={15} /> Orders
+              <ClipboardList size={15} /> {labels.orders}
             </NavLink>
           </>
         );
@@ -371,7 +388,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <ClipboardList size={15} /> Manage Orders
+              <ClipboardList size={15} /> {labels.manageOrders}
             </NavLink>
           </>
         );
@@ -394,7 +411,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <Settings size={15} /> Services
+              <Settings size={15} /> {labels.services}
             </NavLink>
             <NavLink
               to="/admin/orders"
@@ -402,7 +419,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <ClipboardList size={15} /> Orders
+              <ClipboardList size={15} /> {labels.orders}
             </NavLink>
             <NavLink
               to="/admin/managers"
@@ -410,7 +427,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <Users size={15} /> Users
+              <Users size={15} /> {labels.users}
             </NavLink>
             <NavLink
               to="/admin/reviews"
@@ -418,7 +435,7 @@ export default function Layout() {
                 `${navBase} ${isActive ? navActive : navInactive}`
               }
             >
-              <Star size={15} className="text-amber-400" /> Feedback
+              <Star size={15} className="text-amber-400" /> {labels.feedback}
             </NavLink>
           </>
         );
@@ -476,13 +493,13 @@ export default function Layout() {
             <SidebarItem
               to="/services"
               icon={<ShoppingCart size={16} />}
-              label="Services Marketplace"
+              label={labels.servicesLong}
               onClick={close}
             />
             <SidebarItem
               to="/wishlist"
               icon={<Heart size={16} className="text-rose-400" />}
-              label="Saved Items"
+              label={labels.wishlistLong}
               badge={wishlistCount > 0 ? wishlistCount : null}
               badgeColor="rose"
               onClick={close}
@@ -490,7 +507,7 @@ export default function Layout() {
             <SidebarItem
               to="/cart"
               icon={<Package size={16} />}
-              label="Service Cart"
+              label={labels.cartLong}
               badge={cartCount}
               badgeColor="cyan"
               onClick={close}
@@ -498,7 +515,7 @@ export default function Layout() {
             <SidebarItem
               to="/my-orders"
               icon={<ClipboardList size={16} />}
-              label="My Orders"
+              label={labels.myOrders}
               onClick={close}
             />
           </>
@@ -509,14 +526,14 @@ export default function Layout() {
             <SidebarItem
               to="/manager/dashboard"
               icon={<Home size={16} />}
-              label="Manager Dashboard"
+              label={`${getRoleLabel("manager")} Dashboard`}
               forceActive={isDashboardActive("manager")}
               onClick={close}
             />
             <SidebarItem
               to="/manager/orders"
               icon={<ClipboardList size={16} />}
-              label="Assigned Orders"
+              label={labels.assignedOrders}
               onClick={close}
             />
           </>
@@ -527,32 +544,32 @@ export default function Layout() {
             <SidebarItem
               to="/admin/dashboard"
               icon={<BarChart3 size={16} />}
-              label="Admin Stats"
+              label={`${getRoleLabel("admin")} Stats`}
               forceActive={isDashboardActive("admin")}
               onClick={close}
             />
             <SidebarItem
               to="/admin/services"
               icon={<Settings size={16} />}
-              label="Manage Services"
+              label={labels.manageServices}
               onClick={close}
             />
             <SidebarItem
               to="/admin/orders"
               icon={<ClipboardList size={16} />}
-              label="All Orders"
+              label={labels.allOrders}
               onClick={close}
             />
             <SidebarItem
               to="/admin/managers"
               icon={<Users size={16} />}
-              label="Manage Users"
+              label={labels.manageUsers}
               onClick={close}
             />
             <SidebarItem
               to="/admin/reviews"
               icon={<Star size={16} className="text-amber-400" />}
-              label="Feedback Hub"
+              label={labels.feedbackLong}
               onClick={close}
             />
             <SidebarItem
@@ -569,7 +586,7 @@ export default function Layout() {
             <SidebarItem
               to="/superadmin/dashboard"
               icon={<Home size={16} />}
-              label="Super Dashboard"
+              label={`${getRoleLabel("superadmin")} Deck`}
               forceActive={isDashboardActive("superadmin")}
               onClick={close}
             />
@@ -620,7 +637,7 @@ export default function Layout() {
                 H&P<span className="text-cyan-400">.</span>Solutions
               </span>
               <span className="text-[9px] font-mono uppercase tracking-[0.26em] text-white/40 block mt-0.5">
-                Enterprise Portal
+                {domain.portalSubtitle}
               </span>
             </div>
           </div>
@@ -632,10 +649,21 @@ export default function Layout() {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          {/* Active White-Label Domain Indicator */}
+          <div
+            className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-widest ${
+              domainAccentPill[domainId] || domainAccentPill.marketplace
+            }`}
+            title={`Active White-Label Mode: ${domain.name}`}
+          >
+            <Globe size={11} />
+            {domain.shortLabel}
+          </div>
+
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07] text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-            {user?.role}
+            {roleDisplay}
           </div>
 
           <NotificationBell />
@@ -710,7 +738,7 @@ export default function Layout() {
                       H&P<span className="text-cyan-400">.</span>Solutions
                     </span>
                     <span className="text-[9px] font-mono uppercase tracking-[0.22em] text-cyan-300/70 flex items-center gap-1 mt-1">
-                      <Sparkles size={9} /> Command Deck
+                      <Sparkles size={9} /> {domain.shortLabel} Mode
                     </span>
                   </div>
                 </div>
@@ -761,7 +789,7 @@ export default function Layout() {
                         {user?.email}
                       </p>
                       <span className="text-[9px] font-mono font-black uppercase tracking-[0.2em] text-cyan-300 bg-cyan-500/15 px-2 py-0.5 rounded-md mt-1.5 inline-block border border-cyan-500/30">
-                        {user?.role}
+                        {roleDisplay}
                       </span>
                     </div>
 
