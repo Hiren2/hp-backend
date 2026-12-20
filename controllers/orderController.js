@@ -2,7 +2,63 @@ const Order = require("../models/Order");
 const Service = require("../models/Service");
 const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
-const Notification = require("../models/Notification"); 
+const Notification = require("../models/Notification");
+
+// --- Zero-Package Real-Time SSE Registry (Sandbox Isolated) ---
+const sseClients = new Set();
+
+const broadcastOrderEvent = (eventName, payload, isDemo = false) => {
+  const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const client of sseClients) {
+    if (Boolean(client.isDemo) !== Boolean(isDemo)) continue;
+    try {
+      client.res.write(serialized);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+};
+
+const streamOrderEvents = (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no"); // Prevents Render/Nginx proxy buffering
+  if (typeof res.flushHeaders === "function") {
+    res.flushHeaders();
+  }
+
+  const client = {
+    res,
+    userId: req.user?._id?.toString(),
+    role: req.user?.role,
+    isDemo: Boolean(req.user?.isDemo)
+  };
+  sseClients.add(client);
+
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({
+      status: "live",
+      sandbox: client.isDemo,
+      timestamp: Date.now()
+    })}\n\n`
+  );
+
+  // Keep-alive heartbeat every 25s so proxies never drop idle connections
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(`: ping ${Date.now()}\n\n`);
+    } catch {
+      clearInterval(heartbeat);
+      sseClients.delete(client);
+    }
+  }, 25000);
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    sseClients.delete(client);
+  });
+};
 
 const createNotification = async (userId, role, action, message, orderId) => {
   try {
@@ -36,20 +92,22 @@ const getCatchyTitle = (action) => {
 // 🔥 LEGACY MIGRATION: Purane atke hue orders ko automatically 'Completed' mark karne ke liye
 const migrateLegacyOrders = async () => {
   try {
-    // 5 Minute se purane atke hue Approved/Processing orders
-    const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000); 
+    const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
     const updated = await Order.updateMany(
       {
         status: { $in: ["Approved", "Processing"] },
-        updatedAt: { $lte: fiveMinsAgo },
+        updatedAt: { $lte: fiveMinsAgo }
       },
       {
         status: "Completed",
-        completedAt: new Date(),
+        completedAt: new Date()
       }
     );
-    if(updated.modifiedCount > 0) {
-        console.log("🔥 LEGACY ORDERS MIGRATED TO COMPLETED (DELIVERED):", updated.modifiedCount);
+    if (updated.modifiedCount > 0) {
+      console.log(
+        "🔥 LEGACY ORDERS MIGRATED TO COMPLETED (DELIVERED):",
+        updated.modifiedCount
+      );
     }
   } catch (err) {
     console.error("LEGACY MIGRATION ERROR:", err.message);
@@ -58,19 +116,19 @@ const migrateLegacyOrders = async () => {
 
 const fixOldShippedOrders = async () => {
   try {
-    const twoMinsAgo = new Date(Date.now() - 2 * 60 * 1000); 
+    const twoMinsAgo = new Date(Date.now() - 2 * 60 * 1000);
     const updated = await Order.updateMany(
       {
         status: "Shipped",
-        updatedAt: { $lte: twoMinsAgo },
+        updatedAt: { $lte: twoMinsAgo }
       },
       {
         status: "Completed",
-        completedAt: new Date(),
+        completedAt: new Date()
       }
     );
-    if(updated.modifiedCount > 0) {
-        console.log("🔥 OLD SHIPPED FIXED:", updated.modifiedCount);
+    if (updated.modifiedCount > 0) {
+      console.log("🔥 OLD SHIPPED FIXED:", updated.modifiedCount);
     }
   } catch (err) {
     console.error("OLD FIX ERROR:", err.message);
@@ -84,12 +142,11 @@ const startAutoDeliveryChecker = () => {
       const orders = await Order.find({ status: "Shipped" });
       for (const o of orders) {
         const timePassedMs = Date.now() - new Date(o.updatedAt).getTime();
-        
-        // Auto-deliver 20 seconds after Manager marks as "Shipped"
-        if (timePassedMs >= 20000) { 
+
+        if (timePassedMs >= 20000) {
           o.status = "Completed";
           o.completedAt = new Date();
-          o.resolutionTime = Math.round((o.completedAt - o.createdAt) / 1000); 
+          o.resolutionTime = Math.round((o.completedAt - o.createdAt) / 1000);
 
           await o.save({ validateBeforeSave: false });
 
@@ -101,21 +158,39 @@ const startAutoDeliveryChecker = () => {
             o._id
           );
 
+          const owner = await User.findById(o.user).select("isDemo");
+          broadcastOrderEvent(
+            "order_updated",
+            {
+              orderId: o._id,
+              status: "Completed",
+              autoDelivered: true
+            },
+            Boolean(owner?.isDemo)
+          );
+
           console.log("🚀 AUTO DELIVERED:", o._id);
         }
       }
     } catch (err) {
       console.error("AUTO DELIVERY ERROR:", err.message);
     }
-  }, 20000); 
+  }, 20000);
 };
 
 const createOrder = async (req, res) => {
   try {
-    const { serviceId, priority, address, paymentMethod, couponCode, discountValue } = req.body;
+    const {
+      serviceId,
+      priority,
+      address,
+      paymentMethod,
+      couponCode,
+      discountValue
+    } = req.body;
 
     if (!serviceId) {
-        return res.status(400).json({ message: "serviceId is required" });
+      return res.status(400).json({ message: "serviceId is required" });
     }
     if (!address || !address.fullName || !address.phone || !address.city) {
       return res.status(400).json({ message: "Complete address is required" });
@@ -123,35 +198,38 @@ const createOrder = async (req, res) => {
 
     const service = await Service.findById(serviceId);
     if (!service) {
-        return res.status(404).json({ message: "Service not found" });
+      return res.status(404).json({ message: "Service not found" });
     }
 
     const basePrice = service.price || service.basePrice || 0;
-    const discount = Number(discountValue) || 0;
+    const discount = Math.max(0, Number(discountValue) || 0);
     const discountedPrice = Math.max(0, basePrice - discount);
-    
+
     const taxAmount = Math.round(discountedPrice * 0.18);
-    const deliveryCharge = discountedPrice === 0 ? 0 : (discountedPrice > 1000 ? 0 : 49);
-    
+    const deliveryCharge =
+      discountedPrice === 0 ? 0 : discountedPrice > 1000 ? 0 : 49;
+
     const totalAmount = discountedPrice + taxAmount + deliveryCharge;
 
     const order = await Order.create({
       user: req.user._id,
       service: serviceId,
-      status: "Pending", 
-      paymentMethod: paymentMethod || "Online", 
-      paymentStatus: "Pending", 
+      status: "Pending",
+      paymentMethod: paymentMethod || "Online",
+      paymentStatus: "Pending",
       priority: priority || "Medium",
       address,
       couponCode: couponCode || null,
       discountValue: discount,
-      taxAmount: taxAmount,          
-      deliveryCharge: deliveryCharge, 
-      totalAmount: totalAmount        
+      taxAmount: taxAmount,
+      deliveryCharge: deliveryCharge,
+      totalAmount: totalAmount
     });
 
     await User.findByIdAndUpdate(req.user._id, { $inc: { totalOrders: 1 } });
-    await Service.findByIdAndUpdate(serviceId, { $inc: { totalOrders: 1, popularityScore: 1 } });
+    await Service.findByIdAndUpdate(serviceId, {
+      $inc: { totalOrders: 1, popularityScore: 1 }
+    });
 
     await createNotification(
       req.user._id,
@@ -163,25 +241,40 @@ const createOrder = async (req, res) => {
 
     const managerQuery = { role: "manager" };
     if (req.user && req.user.isDemo) {
-      managerQuery.isDemo = true; 
+      managerQuery.isDemo = true;
     } else {
-      managerQuery.isDemo = { $ne: true }; 
+      managerQuery.isDemo = { $ne: true };
     }
-    
+
     const managers = await User.find(managerQuery);
-    
+
     for (let m of managers) {
-        await Notification.create({
-            user: m._id,
-            title: "New Service Request! 📥",
-            message: `A new order #${order._id.toString().slice(-6).toUpperCase()} is waiting for your approval.`,
-            type: "NEW_ORDER_ALERT",
-            orderId: order._id
-        });
+      await Notification.create({
+        user: m._id,
+        title: "New Service Request! 📥",
+        message: `A new order #${order._id
+          .toString()
+          .slice(-6)
+          .toUpperCase()} is waiting for your approval.`,
+        type: "NEW_ORDER_ALERT",
+        orderId: order._id
+      });
     }
+
+    // Real-Time SSE Push to connected Managers/Admins in the same environment
+    broadcastOrderEvent(
+      "order_created",
+      {
+        orderId: order._id,
+        status: order.status,
+        serviceName: service.name,
+        customerName: req.user?.name || "Client",
+        totalAmount
+      },
+      Boolean(req.user?.isDemo)
+    );
 
     res.status(201).json(order);
-
   } catch (err) {
     console.error("CREATE ORDER ERROR:", err);
     res.status(500).json({ message: err.message });
@@ -204,13 +297,13 @@ const getMyOrders = async (req, res) => {
 const getAllOrders = async (req, res) => {
   try {
     let query = {};
-    
+
     if (req.user && req.user.isDemo) {
-      const demoUsers = await User.find({ isDemo: true }).select('_id');
-      query.user = { $in: demoUsers.map(u => u._id) };
+      const demoUsers = await User.find({ isDemo: true }).select("_id");
+      query.user = { $in: demoUsers.map((u) => u._id) };
     } else {
-      const realUsers = await User.find({ isDemo: { $ne: true } }).select('_id');
-      query.user = { $in: realUsers.map(u => u._id) };
+      const realUsers = await User.find({ isDemo: { $ne: true } }).select("_id");
+      query.user = { $in: realUsers.map((u) => u._id) };
     }
 
     const orders = await Order.find(query)
@@ -230,37 +323,46 @@ const updateOrderStatus = async (req, res) => {
   try {
     const { status, managerNotes } = req.body;
     if (!req.user) {
-        return res.status(401).json({ message: "User not authenticated" });
+      return res.status(401).json({ message: "User not authenticated" });
     }
 
     const order = await Order.findById(req.params.id);
     if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+      return res.status(404).json({ message: "Order not found" });
     }
 
     const orderOwner = await User.findById(order.user);
     if (req.user.isDemo && (!orderOwner || !orderOwner.isDemo)) {
-        return res.status(403).json({ message: "Sandbox Mode: You cannot modify real user orders." });
+      return res
+        .status(403)
+        .json({ message: "Sandbox Mode: You cannot modify real user orders." });
     }
-    if (!req.user.isDemo && (orderOwner && orderOwner.isDemo)) {
-        return res.status(403).json({ message: "Real managers cannot modify demo sandbox orders." });
+    if (!req.user.isDemo && orderOwner && orderOwner.isDemo) {
+      return res
+        .status(403)
+        .json({ message: "Real managers cannot modify demo sandbox orders." });
     }
 
     // 🔥 SMART STATE MACHINE LOGIC
     const validTransitions = {
-      "Pending": ["Approved", "Rejected"],
-      "Approved": ["Processing"],
-      "Processing": ["Shipped"]
+      Pending: ["Approved", "Rejected"],
+      Approved: ["Processing"],
+      Processing: ["Shipped"]
     };
 
-    if (!validTransitions[order.status] || !validTransitions[order.status].includes(status)) {
-       return res.status(400).json({ message: `Invalid action. Cannot change status from ${order.status} to ${status}` });
+    if (
+      !validTransitions[order.status] ||
+      !validTransitions[order.status].includes(status)
+    ) {
+      return res.status(400).json({
+        message: `Invalid action. Cannot change status from ${order.status} to ${status}`
+      });
     }
 
     order.status = status;
     order.processedBy = req.user._id;
     order.processedAt = new Date();
-    
+
     if (managerNotes) {
       order.managerNotes = managerNotes;
     }
@@ -269,38 +371,56 @@ const updateOrderStatus = async (req, res) => {
 
     if (status === "Approved") {
       await createNotification(
-        order.user, "user", "ORDER_APPROVED",
-        "✅ Great news! Your order has been approved. We are preparing to start the service.", order._id
+        order.user,
+        "user",
+        "ORDER_APPROVED",
+        "✅ Great news! Your order has been approved. We are preparing to start the service.",
+        order._id
       );
     } else if (status === "Processing") {
       await createNotification(
-        order.user, "user", "ORDER_PROCESSING",
-        "⚙️ Your order is now being processed by our experts. We're on it!", order._id
+        order.user,
+        "user",
+        "ORDER_PROCESSING",
+        "⚙️ Your order is now being processed by our experts. We're on it!",
+        order._id
       );
     } else if (status === "Shipped") {
       await createNotification(
-        order.user, "user", "ORDER_SHIPPED",
-        "🚚 Your service order has been dispatched and is on the way to your location.", order._id
+        order.user,
+        "user",
+        "ORDER_SHIPPED",
+        "🚚 Your service order has been dispatched and is on the way to your location.",
+        order._id
       );
     } else if (status === "Rejected") {
-      const rejectMessage = managerNotes 
+      const rejectMessage = managerNotes
         ? `❌ Order Rejected. Reason: ${managerNotes}`
         : "❌ We regret to inform you that your order was rejected. Please contact support for details.";
       await createNotification(
-        order.user, "user", "ORDER_REJECTED", rejectMessage, order._id
+        order.user,
+        "user",
+        "ORDER_REJECTED",
+        rejectMessage,
+        order._id
       );
     }
 
     try {
-      const adminQuery = req.user.isDemo ? { role: { $in: ["admin", "superadmin"] }, isDemo: true } : { role: { $in: ["admin", "superadmin"] }, isDemo: { $ne: true } };
+      const adminQuery = req.user.isDemo
+        ? { role: { $in: ["admin", "superadmin"] }, isDemo: true }
+        : { role: { $in: ["admin", "superadmin"] }, isDemo: { $ne: true } };
       const systemAdmins = await User.find(adminQuery);
-      
+
       for (let admin of systemAdmins) {
-        if (admin._id.toString() !== req.user._id.toString()) { 
+        if (admin._id.toString() !== req.user._id.toString()) {
           await Notification.create({
             user: admin._id,
             title: "Manager Action Report 📊",
-            message: `Platform Update: Order #${order._id.toString().slice(-6).toUpperCase()} was marked as '${status}' by ${req.user.email}.`,
+            message: `Platform Update: Order #${order._id
+              .toString()
+              .slice(-6)
+              .toUpperCase()} was marked as '${status}' by ${req.user.email}.`,
             type: "SYSTEM_ALERT",
             orderId: order._id,
             isRead: false
@@ -311,8 +431,18 @@ const updateOrderStatus = async (req, res) => {
       console.error("Failed to notify admins of manager action:", notifErr);
     }
 
-    res.json(order);
+    // Real-Time SSE Push so other open Manager/Admin tabs sync instantly
+    broadcastOrderEvent(
+      "order_updated",
+      {
+        orderId: order._id,
+        status: order.status,
+        updatedBy: req.user.email
+      },
+      Boolean(req.user?.isDemo)
+    );
 
+    res.json(order);
   } catch (err) {
     console.error("🔥 UPDATE ORDER ERROR:", err);
     res.status(500).json({ message: err.message });
@@ -322,21 +452,22 @@ const updateOrderStatus = async (req, res) => {
 const deleteMyOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
-    
+
     if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+      return res.status(404).json({ message: "Order not found" });
     }
     if (order.user.toString() !== req.user._id.toString()) {
-        return res.status(403).json({ message: "Unauthorized" });
+      return res.status(403).json({ message: "Unauthorized" });
     }
 
     if (order.status !== "Completed") {
-      return res.status(400).json({ message: "Only delivered orders can be deleted" });
+      return res
+        .status(400)
+        .json({ message: "Only delivered orders can be deleted" });
     }
 
     await Order.findByIdAndDelete(order._id);
     res.json({ message: "Order deleted successfully" });
-
   } catch (err) {
     console.error("DELETE ORDER ERROR:", err);
     res.status(500).json({ message: err.message });
@@ -347,26 +478,29 @@ const getManagerStats = async (req, res) => {
   try {
     let query = {};
     if (req.user && req.user.isDemo) {
-      const demoUsers = await User.find({ isDemo: true }).select('_id');
-      query.user = { $in: demoUsers.map(u => u._id) };
+      const demoUsers = await User.find({ isDemo: true }).select("_id");
+      query.user = { $in: demoUsers.map((u) => u._id) };
     } else {
-      const realUsers = await User.find({ isDemo: { $ne: true } }).select('_id');
-      query.user = { $in: realUsers.map(u => u._id) };
+      const realUsers = await User.find({ isDemo: { $ne: true } }).select("_id");
+      query.user = { $in: realUsers.map((u) => u._id) };
     }
 
     const stats = await Promise.all([
-        Order.countDocuments(query),
-        Order.countDocuments({ ...query, status: "Pending" }),
-        Order.countDocuments({ ...query, status: "Approved" }),
-        Order.countDocuments({ ...query, status: "Rejected" }),
-        Order.countDocuments({ ...query, status: "Processing" }),
-        Order.countDocuments({ ...query, status: "Shipped" }),
-        Order.countDocuments({ ...query, status: "Completed" })
+      Order.countDocuments(query),
+      Order.countDocuments({ ...query, status: "Pending" }),
+      Order.countDocuments({ ...query, status: "Approved" }),
+      Order.countDocuments({ ...query, status: "Rejected" }),
+      Order.countDocuments({ ...query, status: "Processing" }),
+      Order.countDocuments({ ...query, status: "Shipped" }),
+      Order.countDocuments({ ...query, status: "Completed" })
     ]);
 
-    const today = new Date(); 
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const todayOrders = await Order.countDocuments({ ...query, createdAt: { $gte: today } });
+    const todayOrders = await Order.countDocuments({
+      ...query,
+      createdAt: { $gte: today }
+    });
 
     res.json({
       totalOrders: stats[0],
@@ -378,7 +512,6 @@ const getManagerStats = async (req, res) => {
       shippedOrders: stats[5],
       completedOrders: stats[6]
     });
-
   } catch (err) {
     console.error("MANAGER STATS ERROR:", err);
     res.status(500).json({ message: err.message });
@@ -389,64 +522,71 @@ const getAdminStats = async (req, res) => {
   try {
     let userQuery = {};
     let orderQuery = {};
-    
+
     if (req.user && req.user.isDemo) {
-      const demoUsers = await User.find({ isDemo: true }).select('_id');
+      const demoUsers = await User.find({ isDemo: true }).select("_id");
       userQuery.isDemo = true;
-      orderQuery.user = { $in: demoUsers.map(u => u._id) };
+      orderQuery.user = { $in: demoUsers.map((u) => u._id) };
     } else {
-      const realUsers = await User.find({ isDemo: { $ne: true } }).select('_id');
+      const realUsers = await User.find({ isDemo: { $ne: true } }).select("_id");
       userQuery.isDemo = { $ne: true };
-      orderQuery.user = { $in: realUsers.map(u => u._id) };
+      orderQuery.user = { $in: realUsers.map((u) => u._id) };
     }
 
     const [totalUsers, totalServices, totalOrders] = await Promise.all([
-        User.countDocuments(userQuery),
-        Service.countDocuments(),
-        Order.countDocuments(orderQuery)
+      User.countDocuments(userQuery),
+      Service.countDocuments(),
+      Order.countDocuments(orderQuery)
     ]);
 
     const stats = await Promise.all([
-        Order.countDocuments({ ...orderQuery, status: "Pending" }),
-        Order.countDocuments({ ...orderQuery, status: "Approved" }),
-        Order.countDocuments({ ...orderQuery, status: "Rejected" }),
-        Order.countDocuments({ ...orderQuery, status: "Processing" }),
-        Order.countDocuments({ ...orderQuery, status: "Shipped" }),
-        Order.countDocuments({ ...orderQuery, status: "Completed" })
+      Order.countDocuments({ ...orderQuery, status: "Pending" }),
+      Order.countDocuments({ ...orderQuery, status: "Approved" }),
+      Order.countDocuments({ ...orderQuery, status: "Rejected" }),
+      Order.countDocuments({ ...orderQuery, status: "Processing" }),
+      Order.countDocuments({ ...orderQuery, status: "Shipped" }),
+      Order.countDocuments({ ...orderQuery, status: "Completed" })
     ]);
 
-    const today = new Date(); 
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const todayOrders = await Order.countDocuments({ ...orderQuery, createdAt: { $gte: today } });
+    const todayOrders = await Order.countDocuments({
+      ...orderQuery,
+      createdAt: { $gte: today }
+    });
 
     const ordersWithService = await Order.find({
       ...orderQuery,
-      status: { $in: ["Approved", "Processing", "Shipped", "Completed"] } 
+      status: { $in: ["Approved", "Processing", "Shipped", "Completed"] }
     }).populate("service");
 
     let revenueTrend = [
-      { name: "Sun", revenue: 0 }, { name: "Mon", revenue: 0 }, { name: "Tue", revenue: 0 },
-      { name: "Wed", revenue: 0 }, { name: "Thu", revenue: 0 }, { name: "Fri", revenue: 0 },
+      { name: "Sun", revenue: 0 },
+      { name: "Mon", revenue: 0 },
+      { name: "Tue", revenue: 0 },
+      { name: "Wed", revenue: 0 },
+      { name: "Thu", revenue: 0 },
+      { name: "Fri", revenue: 0 },
       { name: "Sat", revenue: 0 }
     ];
 
-    ordersWithService.forEach(order => {
-      const orderDay = new Date(order.createdAt).getDay(); 
-      
+    ordersWithService.forEach((order) => {
+      const orderDay = new Date(order.createdAt).getDay();
+
       let revAmount = Number(order.totalAmount);
-      
+
       if (!revAmount || isNaN(revAmount) || revAmount === 0) {
-          if (order.service && order.service.basePrice) {
-              revAmount = Number(order.service.basePrice);
-          } else if (order.service && order.service.price) {
-              revAmount = Number(order.service.price);
-          } else {
-              revAmount = 1500; 
-          }
+        if (order.service && order.service.basePrice) {
+          revAmount = Number(order.service.basePrice);
+        } else if (order.service && order.service.price) {
+          revAmount = Number(order.service.price);
+        } else {
+          revAmount = 1500;
+        }
       }
-      
+
       if (revAmount > 0) {
-        revenueTrend[orderDay].revenue += revAmount; 
+        revenueTrend[orderDay].revenue += revAmount;
       }
     });
 
@@ -463,13 +603,12 @@ const getAdminStats = async (req, res) => {
       todayOrders,
       pendingOrders: stats[0],
       approvedOrders: stats[1],
-      rejectedOrders: stats[2], 
+      rejectedOrders: stats[2],
       processingOrders: stats[3],
       shippedOrders: stats[4],
-      completedOrders: stats[5], 
+      completedOrders: stats[5],
       revenueTrend: sortedRevenueTrend
     });
-
   } catch (err) {
     console.error("ADMIN STATS ERROR:", err);
     res.status(500).json({ message: err.message });
@@ -482,22 +621,43 @@ const capturePayment = async (req, res) => {
     const order = await Order.findById(orderId);
 
     if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    // Ownership Guard: only order owner or Admin/SuperAdmin can capture payment
+    if (
+      order.user.toString() !== req.user._id.toString() &&
+      !["admin", "superadmin"].includes(req.user.role)
+    ) {
+      return res
+        .status(403)
+        .json({ message: "Unauthorized payment attempt for this order." });
     }
 
     if (status === "success") {
       order.paymentStatus = "Paid";
-      order.transactionId = "TXN_" + Math.random().toString(36).substr(2, 9).toUpperCase();
-      
-      order.status = "Pending"; 
+      order.transactionId =
+        "TXN_" + Math.random().toString(36).substr(2, 9).toUpperCase();
+
+      order.status = "Pending";
       await order.save({ validateBeforeSave: false });
 
       await createNotification(
         order.user,
         "user",
-        "PAYMENT_SUCCESS", 
-        "💳 Payment Successful! Your order has been placed and is waiting for manager approval.", 
+        "PAYMENT_SUCCESS",
+        "💳 Payment Successful! Your order has been placed and is waiting for manager approval.",
         order._id
+      );
+
+      broadcastOrderEvent(
+        "order_updated",
+        {
+          orderId: order._id,
+          status: order.status,
+          paymentStatus: "Paid"
+        },
+        Boolean(req.user?.isDemo)
       );
 
       res.json({ message: "Payment Captured & Order Pending Approval", order });
@@ -518,6 +678,7 @@ fixOldShippedOrders();
 startAutoDeliveryChecker();
 
 module.exports = {
+  streamOrderEvents,
   createOrder,
   getMyOrders,
   getAllOrders,
@@ -525,5 +686,5 @@ module.exports = {
   deleteMyOrder,
   getManagerStats,
   getAdminStats,
-  capturePayment 
+  capturePayment
 };

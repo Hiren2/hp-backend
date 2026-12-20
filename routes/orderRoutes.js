@@ -4,14 +4,15 @@ const router = express.Router();
 const { authenticate, authorizeRoles } = require("../middleware/authMiddleware");
 
 const {
+  streamOrderEvents,
   createOrder,
   getMyOrders,
   getAllOrders,
   updateOrderStatus,
   deleteMyOrder,
-  getManagerStats, 
+  getManagerStats,
   getAdminStats,
-  capturePayment 
+  capturePayment
 } = require("../controllers/orderController");
 
 router.get(
@@ -26,6 +27,14 @@ router.get(
   authenticate,
   authorizeRoles("manager", "admin", "superadmin"),
   getManagerStats
+);
+
+// Real-Time SSE Live Pipeline Stream (Sandbox-Isolated)
+router.get(
+  "/manager/orders/stream",
+  authenticate,
+  authorizeRoles("manager", "admin", "superadmin"),
+  streamOrderEvents
 );
 
 router.post(
