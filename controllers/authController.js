@@ -97,6 +97,7 @@ const register = async (req, res) => {
         email,
         role: user.role,
         image: user.image,
+        isDemo: Boolean(user.isDemo),
       },
     });
   } catch (err) {
@@ -108,6 +109,10 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
 
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
@@ -182,6 +187,7 @@ const login = async (req, res) => {
         email: user.email,
         role: user.role,
         image: user.image,
+        isDemo: Boolean(user.isDemo),
       },
     });
   } catch (err) {
@@ -193,8 +199,9 @@ const login = async (req, res) => {
 const verifyDob = async (req, res) => {
   try {
     const { email, dob } = req.body;
+    const normalizedEmail = String(email || "").toLowerCase().trim();
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user || user.dob !== dob) {
       return res.status(400).json({
@@ -214,8 +221,9 @@ const verifyDob = async (req, res) => {
 const resetPasswordWithDob = async (req, res) => {
   try {
     const { email, newPassword } = req.body;
+    const normalizedEmail = String(email || "").toLowerCase().trim();
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) return res.status(400).json({ message: "User not found" });
 
@@ -306,6 +314,7 @@ const updateProfile = async (req, res) => {
         email: user.email,
         role: user.role,
         image: user.image,
+        isDemo: Boolean(user.isDemo),
       },
     });
   } catch (err) {
