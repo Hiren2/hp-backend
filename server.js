@@ -113,6 +113,21 @@ const authLimiter = createRateLimiter({
   message: "Too many authentication attempts. Please try again after 15 minutes.",
 });
 
+// Prevent routine authenticated wishlist/profile calls from exhausting the login brute-force limit
+const AUTH_LIMITER_SKIP_PATHS = new Set([
+  "/wishlist",
+  "/wishlist/toggle",
+  "/profile",
+]);
+
+const scopedAuthLimiter = (req, res, next) => {
+  const cleanPath = req.path.replace(/\/+$/, "") || "/";
+  if (AUTH_LIMITER_SKIP_PATHS.has(cleanPath)) {
+    return next();
+  }
+  return authLimiter(req, res, next);
+};
+
 const apiLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 mins
   max: 300,
@@ -139,7 +154,7 @@ mongoose
   .catch((err) => console.error("❌ MongoDB connection error:", err.message));
 
 // --- 8. API Routes ---
-app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api/auth", scopedAuthLimiter, authRoutes);
 
 app.use("/api/services", serviceRoutes);
 app.use("/api/orders", orderRoutes);

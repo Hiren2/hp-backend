@@ -31,7 +31,12 @@ const userSchema = new mongoose.Schema(
 
     dob: {
       type: String,
-      required: true, 
+      required: true,
+    },
+
+    image: {
+      type: String,
+      default: "",
     },
 
     totalOrders: {
@@ -54,7 +59,7 @@ const userSchema = new mongoose.Schema(
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Service",
-      }
+      },
     ],
 
     // --- FAANG-LEVEL DEMO PROTECTION FLAG ---
@@ -62,7 +67,7 @@ const userSchema = new mongoose.Schema(
     isDemo: {
       type: Boolean,
       default: false,
-    }
+    },
   },
   { timestamps: true }
 );
