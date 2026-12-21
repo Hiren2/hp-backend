@@ -1,10 +1,11 @@
+const crypto = require("crypto");
 const Order = require("../models/Order");
 const Service = require("../models/Service");
 const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
 const Notification = require("../models/Notification");
+const { validateAndComputeCoupon } = require("../utils/validateCoupon");
 
-// --- Zero-Package Real-Time SSE Registry (Sandbox Isolated) ---
 const sseClients = new Set();
 
 const broadcastOrderEvent = (eventName, payload, isDemo = false) => {
@@ -23,7 +24,7 @@ const streamOrderEvents = (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
-  res.setHeader("X-Accel-Buffering", "no"); // Prevents Render/Nginx proxy buffering
+  res.setHeader("X-Accel-Buffering", "no");
   if (typeof res.flushHeaders === "function") {
     res.flushHeaders();
   }
@@ -44,7 +45,6 @@ const streamOrderEvents = (req, res) => {
     })}\n\n`
   );
 
-  // Keep-alive heartbeat every 25s so proxies never drop idle connections
   const heartbeat = setInterval(() => {
     try {
       res.write(`: ping ${Date.now()}\n\n`);
@@ -58,6 +58,20 @@ const streamOrderEvents = (req, res) => {
     clearInterval(heartbeat);
     sseClients.delete(client);
   });
+};
+
+const getCatchyTitle = (action) => {
+  const titles = {
+    ORDER_CREATED: "Order Placed! 🛒",
+    ORDER_APPROVED: "Order Approved ✅",
+    ORDER_PROCESSING: "Work in Progress ⚙️",
+    ORDER_SHIPPED: "On the Way 🚚",
+    ORDER_DELIVERED: "Service Completed 📦",
+    ORDER_REJECTED: "Order Update ❌",
+    NEW_ORDER_ALERT: "Action Required: New Order 📥",
+    PAYMENT_SUCCESS: "Payment Received 💳"
+  };
+  return titles[action] || "Notification Update";
 };
 
 const createNotification = async (userId, role, action, message, orderId) => {
@@ -75,21 +89,6 @@ const createNotification = async (userId, role, action, message, orderId) => {
   }
 };
 
-const getCatchyTitle = (action) => {
-  const titles = {
-    ORDER_CREATED: "Order Placed! 🛒",
-    ORDER_APPROVED: "Order Approved ✅",
-    ORDER_PROCESSING: "Work in Progress ⚙️",
-    ORDER_SHIPPED: "On the Way 🚚",
-    ORDER_DELIVERED: "Service Completed 📦",
-    ORDER_REJECTED: "Order Update ❌",
-    NEW_ORDER_ALERT: "Action Required: New Order 📥",
-    PAYMENT_SUCCESS: "Payment Received 💳"
-  };
-  return titles[action] || "Notification Update";
-};
-
-// 🔥 LEGACY MIGRATION: Purane atke hue orders ko automatically 'Completed' mark karne ke liye
 const migrateLegacyOrders = async () => {
   try {
     const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -135,7 +134,6 @@ const fixOldShippedOrders = async () => {
   }
 };
 
-// 🔥 FINAL AUTO-DELIVERY CHECKER (Shipped -> Completed after 20 seconds)
 const startAutoDeliveryChecker = () => {
   setInterval(async () => {
     try {
@@ -185,8 +183,7 @@ const createOrder = async (req, res) => {
       priority,
       address,
       paymentMethod,
-      couponCode,
-      discountValue
+      couponCode
     } = req.body;
 
     if (!serviceId) {
@@ -201,9 +198,22 @@ const createOrder = async (req, res) => {
       return res.status(404).json({ message: "Service not found" });
     }
 
-    const basePrice = service.price || service.basePrice || 0;
-    const discount = Math.max(0, Number(discountValue) || 0);
-    const discountedPrice = Math.max(0, basePrice - discount);
+    const basePrice = Math.max(0, Number(service.price || service.basePrice || 0));
+    let discount = 0;
+    let discountedPrice = basePrice;
+    let appliedCouponCode = null;
+
+    if (couponCode && String(couponCode).trim()) {
+      const couponResult = await validateAndComputeCoupon(couponCode, basePrice);
+      if (!couponResult.valid) {
+        return res.status(400).json({
+          message: couponResult.reason || "Invalid or inactive coupon code"
+        });
+      }
+      discount = couponResult.discount;
+      discountedPrice = couponResult.finalAmount;
+      appliedCouponCode = couponResult.code;
+    }
 
     const taxAmount = Math.round(discountedPrice * 0.18);
     const deliveryCharge =
@@ -219,7 +229,7 @@ const createOrder = async (req, res) => {
       paymentStatus: "Pending",
       priority: priority || "Medium",
       address,
-      couponCode: couponCode || null,
+      couponCode: appliedCouponCode,
       discountValue: discount,
       taxAmount: taxAmount,
       deliveryCharge: deliveryCharge,
@@ -261,7 +271,6 @@ const createOrder = async (req, res) => {
       });
     }
 
-    // Real-Time SSE Push to connected Managers/Admins in the same environment
     broadcastOrderEvent(
       "order_created",
       {
@@ -343,7 +352,6 @@ const updateOrderStatus = async (req, res) => {
         .json({ message: "Real managers cannot modify demo sandbox orders." });
     }
 
-    // 🔥 SMART STATE MACHINE LOGIC
     const validTransitions = {
       Pending: ["Approved", "Rejected"],
       Approved: ["Processing"],
@@ -359,6 +367,8 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
+    const previousStatus = order.status;
+
     order.status = status;
     order.processedBy = req.user._id;
     order.processedAt = new Date();
@@ -368,6 +378,28 @@ const updateOrderStatus = async (req, res) => {
     }
 
     await order.save({ validateBeforeSave: false });
+
+    try {
+      await AuditLog.create({
+        actor: req.user._id,
+        actorRole: req.user.role,
+        action: `ORDER_${String(status).toUpperCase()}`,
+        target: "Order",
+        severity: status === "Rejected" ? "warning" : "info",
+        meta: {
+          orderId: order._id,
+          message: `Order #${order._id
+            .toString()
+            .slice(-6)
+            .toUpperCase()} transitioned from ${previousStatus} to ${status}`,
+          from: previousStatus,
+          to: status,
+          notes: managerNotes || ""
+        }
+      });
+    } catch (logErr) {
+      console.error("ORDER AUDIT LOG FAILED:", logErr.message);
+    }
 
     if (status === "Approved") {
       await createNotification(
@@ -431,7 +463,6 @@ const updateOrderStatus = async (req, res) => {
       console.error("Failed to notify admins of manager action:", notifErr);
     }
 
-    // Real-Time SSE Push so other open Manager/Admin tabs sync instantly
     broadcastOrderEvent(
       "order_updated",
       {
@@ -624,7 +655,6 @@ const capturePayment = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    // Ownership Guard: only order owner or Admin/SuperAdmin can capture payment
     if (
       order.user.toString() !== req.user._id.toString() &&
       !["admin", "superadmin"].includes(req.user.role)
@@ -634,10 +664,14 @@ const capturePayment = async (req, res) => {
         .json({ message: "Unauthorized payment attempt for this order." });
     }
 
+    if (order.paymentStatus === "Paid") {
+      return res.json({ message: "Payment already captured", order });
+    }
+
     if (status === "success") {
       order.paymentStatus = "Paid";
       order.transactionId =
-        "TXN_" + Math.random().toString(36).substr(2, 9).toUpperCase();
+        "TXN_" + crypto.randomBytes(5).toString("hex").toUpperCase();
 
       order.status = "Pending";
       await order.save({ validateBeforeSave: false });
@@ -672,7 +706,6 @@ const capturePayment = async (req, res) => {
   }
 };
 
-// Initialize Background Workers
 migrateLegacyOrders();
 fixOldShippedOrders();
 startAutoDeliveryChecker();
