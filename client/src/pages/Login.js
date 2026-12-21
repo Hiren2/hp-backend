@@ -36,11 +36,28 @@ const DEMO_ACCOUNTS = {
   superadmin: { email: "demo_superadmin@hpsolutions.com", password: "demoPassword123" }
 };
 
-// --- 1. Live Interactive Neural Wallpaper (Matches Home.js) ---
-function LiveConstellationCanvas() {
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = (e) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  return isDesktop;
+}
+
+// Desktop-only neural constellation canvas
+function LiveConstellationCanvas({ enabled }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -49,30 +66,24 @@ function LiveConstellationCanvas() {
     let height = (canvas.height = window.innerHeight);
 
     const mouse = { x: -1000, y: -1000, radius: 165 };
-    const particleCount = Math.min(65, Math.floor((width * height) / 20000));
-    const particles = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        size: Math.random() * 1.7 + 0.7,
-        hue: Math.random() > 0.5 ? "34, 211, 238" : "217, 70, 239"
-      });
-    }
+    const particleCount = Math.min(60, Math.floor((width * height) / 21000));
+    const particles = Array.from({ length: particleCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      size: Math.random() * 1.6 + 0.7,
+      hue: Math.random() > 0.5 ? "34, 211, 238" : "217, 70, 239"
+    }));
 
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
     };
-
     const handleMouseMove = (e) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-
     const handleMouseLeave = () => {
       mouse.x = -1000;
       mouse.y = -1000;
@@ -95,7 +106,7 @@ function LiveConstellationCanvas() {
 
         const dxMouse = mouse.x - p.x;
         const dyMouse = mouse.y - p.y;
-        const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+        const distMouse = Math.hypot(dxMouse, dyMouse);
 
         let alpha = 0.32;
         if (distMouse < mouse.radius) {
@@ -119,9 +130,7 @@ function LiveConstellationCanvas() {
 
         for (let j = i + 1; j < particles.length; j++) {
           const p2 = particles[j];
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
 
           if (dist < 125) {
             ctx.beginPath();
@@ -145,8 +154,9 @@ function LiveConstellationCanvas() {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, []);
+  }, [enabled]);
 
+  if (!enabled) return null;
   return (
     <canvas
       ref={canvasRef}
@@ -155,60 +165,34 @@ function LiveConstellationCanvas() {
   );
 }
 
-// --- 2. Global Cursor Aura & Click Ripple Layer ---
-function LuxuryCursorLayer() {
+// Desktop-only cursor aura
+function LuxuryCursorLayer({ enabled }) {
   const mouseX = useMotionValue(-400);
   const mouseY = useMotionValue(-400);
   const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
   const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
-  const [ripples, setRipples] = useState([]);
 
   useEffect(() => {
+    if (!enabled) return;
     const onMove = (e) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
     };
-
-    const onClick = (e) => {
-      const id = Date.now() + Math.random();
-      setRipples((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
-      setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => r.id !== id));
-      }, 700);
-    };
-
     window.addEventListener("mousemove", onMove);
-    window.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("click", onClick);
-    };
-  }, [mouseX, mouseY]);
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [enabled, mouseX, mouseY]);
 
+  if (!enabled) return null;
   return (
     <div className="fixed inset-0 z-[5] pointer-events-none overflow-hidden">
       <motion.div
         style={{ x: smoothX, y: smoothY }}
-        className="hidden md:block fixed -top-[210px] -left-[210px] w-[420px] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.11)_0%,rgba(217,70,239,0.05)_45%,transparent_72%)] blur-2xl"
+        className="fixed -top-[210px] -left-[210px] w-[420px] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.11)_0%,rgba(217,70,239,0.05)_45%,transparent_72%)] blur-2xl"
       />
-      <AnimatePresence>
-        {ripples.map((r) => (
-          <motion.span
-            key={r.id}
-            initial={{ opacity: 0.7, scale: 0 }}
-            animate={{ opacity: 0, scale: 2.4 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            style={{ left: r.x - 22, top: r.y - 22 }}
-            className="fixed w-11 h-11 rounded-full border border-cyan-400/70 shadow-[0_0_20px_rgba(34,211,238,0.45)]"
-          />
-        ))}
-      </AnimatePresence>
     </div>
   );
 }
 
-// --- 3. Magnetic Submit Button ---
 function MagneticButton({ children, disabled, type = "button", onClick, className = "" }) {
   const ref = useRef(null);
   const x = useMotionValue(0);
@@ -217,15 +201,10 @@ function MagneticButton({ children, disabled, type = "button", onClick, classNam
   const springY = useSpring(y, { stiffness: 220, damping: 16 });
 
   const handleMouseMove = (e) => {
-    if (!ref.current || disabled) return;
+    if (!ref.current || disabled || window.innerWidth < 768) return;
     const rect = ref.current.getBoundingClientRect();
     x.set((e.clientX - (rect.left + rect.width / 2)) * 0.14);
     y.set((e.clientY - (rect.top + rect.height / 2)) * 0.14);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
   };
 
   return (
@@ -236,7 +215,10 @@ function MagneticButton({ children, disabled, type = "button", onClick, classNam
       style={{ x: springX, y: springY }}
       whileTap={{ scale: disabled ? 1 : 0.97 }}
       onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      onMouseLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
       onClick={onClick}
       className={className}
     >
@@ -245,12 +227,12 @@ function MagneticButton({ children, disabled, type = "button", onClick, classNam
   );
 }
 
-// --- 4. Mouse-Tracking Spotlight Glass Container ---
 function SpotlightCard({ children, className = "", glowColor = "rgba(34,211,238,0.14)" }) {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState(false);
 
   const handleMouseMove = (e) => {
+    if (window.innerWidth < 768) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   };
@@ -260,10 +242,10 @@ function SpotlightCard({ children, className = "", glowColor = "rgba(34,211,238,
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+      className={`relative overflow-hidden transition-colors duration-300 ${className}`}
     >
       <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="hidden md:block pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: hovered ? 1 : 0,
           background: `radial-gradient(380px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 65%)`
@@ -274,12 +256,17 @@ function SpotlightCard({ children, className = "", glowColor = "rgba(34,211,238,
   );
 }
 
-// --- 5. Interactive 3D Emblem Stage ---
 function TiltEmblem({ children }) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [16, -16]), { stiffness: 150, damping: 18 });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-16, 16]), { stiffness: 150, damping: 18 });
+  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [14, -14]), {
+    stiffness: 150,
+    damping: 18
+  });
+  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-14, 14]), {
+    stiffness: 150,
+    damping: 18
+  });
 
   const handleMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -307,6 +294,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast, showToast } = useToast();
+  const isDesktop = useIsDesktop();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -327,18 +315,19 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await api.post("/auth/login", {
-        email: loginEmail,
+        email: loginEmail.trim().toLowerCase(),
         password: loginPassword
       });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
+      window.dispatchEvent(new Event("userProfileUpdated"));
 
       showToast("Secure connection established.", "success");
 
       setTimeout(() => {
         navigate("/dashboard");
-      }, 700);
+      }, 650);
     } catch (err) {
       showToast(
         err.response?.data?.message || "Invalid enterprise credentials.",
@@ -374,22 +363,25 @@ export default function Login() {
   };
 
   useEffect(() => {
+    let active = true;
     const loadStats = async () => {
       try {
         const res = await api.get("/public/stats");
+        if (!active) return;
         setStats({
           users: res.data.users || 0,
           services: res.data.services || 0,
           orders: res.data.orders || 0
         });
       } catch {
-        console.log("Stats load failed");
+        // Silent fallback if backend is waking up
       }
     };
 
     loadStats();
-    const interval = setInterval(loadStats, 5000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = async (e) => {
@@ -410,30 +402,35 @@ export default function Login() {
     <div className="min-h-screen flex flex-col bg-[#030308] text-white font-sans selection:bg-cyan-500/40 selection:text-cyan-100 relative overflow-x-hidden">
       <Toast message={toast.message} type={toast.type} />
 
-      {/* Deep Ambient Gradient Orbs + Subtle Architectural Grid */}
+      {/* Ambient Background (Lightweight on Mobile, Animated on Desktop) */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#030308]">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_30%,#000_60%,transparent_100%)]" />
-        <motion.div
-          animate={{ rotate: 360, scale: [1, 1.18, 1] }}
-          transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
-          className="absolute top-[-25%] left-[-15%] w-[60vw] h-[60vw] bg-cyan-600/12 rounded-full blur-[160px] mix-blend-screen"
-        />
-        <motion.div
-          animate={{ rotate: -360, scale: [1, 1.3, 1] }}
-          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-          className="absolute bottom-[-30%] right-[-15%] w-[65vw] h-[65vw] bg-fuchsia-600/12 rounded-full blur-[180px] mix-blend-screen"
-        />
+        <div className="md:hidden absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(34,211,238,0.14),transparent_48%),radial-gradient(circle_at_88%_82%,rgba(217,70,239,0.14),transparent_52%)]" />
+        {isDesktop && (
+          <>
+            <motion.div
+              animate={{ rotate: 360, scale: [1, 1.15, 1] }}
+              transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+              className="absolute top-[-25%] left-[-15%] w-[60vw] h-[60vw] bg-cyan-600/12 rounded-full blur-[160px] mix-blend-screen"
+            />
+            <motion.div
+              animate={{ rotate: -360, scale: [1, 1.25, 1] }}
+              transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+              className="absolute bottom-[-30%] right-[-15%] w-[65vw] h-[65vw] bg-fuchsia-600/12 rounded-full blur-[180px] mix-blend-screen"
+            />
+          </>
+        )}
       </div>
 
-      {/* Interactive Live Background & Cursor Effects */}
-      <LiveConstellationCanvas />
-      <LuxuryCursorLayer />
+      <LiveConstellationCanvas enabled={isDesktop} />
+      <LuxuryCursorLayer enabled={isDesktop} />
 
       {/* Top Floating Back Bar */}
-      <header className="relative z-20 w-full px-6 lg:px-12 pt-6 flex justify-between items-center">
+      <header className="relative z-20 w-full px-4 sm:px-6 lg:px-12 pt-5 sm:pt-6 flex justify-between items-center">
         <button
+          type="button"
           onClick={() => navigate("/")}
-          className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white transition-all backdrop-blur-xl group"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-bold uppercase tracking-widest text-white/75 hover:text-white transition-all group"
         >
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
           Back to Home
@@ -446,22 +443,21 @@ export default function Login() {
       </header>
 
       {/* Main Split Portal Content */}
-      <main className="flex-1 relative z-10 grid lg:grid-cols-12 items-center max-w-[1400px] w-full mx-auto px-6 lg:px-12 py-10 gap-12">
-        {/* LEFT SIDE: Luxury Brand Architecture & Live Telemetry */}
+      <main className="flex-1 relative z-10 grid lg:grid-cols-12 items-center max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-12 py-8 sm:py-10 gap-12">
+        {/* LEFT SIDE: Brand Architecture & Live Telemetry (Desktop) */}
         <motion.div
-          initial={{ opacity: 0, x: -30 }}
+          initial={{ opacity: 0, x: -24 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
           className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-10 pr-6"
         >
-          {/* Brand Header */}
           <div
             className="flex items-center gap-4 cursor-pointer group w-max"
             onClick={() => navigate("/")}
           >
-            <div className="relative w-14 h-14 bg-white text-black rounded-2xl flex items-center justify-center overflow-hidden shadow-[0_0_35px_rgba(34,211,238,0.3)] group-hover:scale-95 transition-transform duration-500">
+            <div className="relative w-14 h-14 bg-white text-black rounded-2xl flex items-center justify-center overflow-hidden shadow-[0_0_35px_rgba(34,211,238,0.3)] group-hover:scale-95 transition-transform duration-300">
               <ShieldCheck className="w-7 h-7 relative z-10" />
-              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-300 to-fuchsia-400 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-300 to-fuchsia-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
             <div>
               <h1 className="text-3xl font-black tracking-tighter text-white leading-none">
@@ -473,7 +469,6 @@ export default function Login() {
             </div>
           </div>
 
-          {/* 3D Interactive Vault Emblem */}
           <TiltEmblem>
             <div className="relative p-7 rounded-[2rem] bg-white/[0.025] border border-white/10 backdrop-blur-2xl shadow-[0_25px_70px_rgba(34,211,238,0.12)] flex items-center gap-6">
               <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-fuchsia-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
@@ -495,14 +490,12 @@ export default function Login() {
             </div>
           </TiltEmblem>
 
-          {/* 3 Pillar Feature Pills */}
           <div className="grid grid-cols-3 gap-4">
             <Feature icon={<ShieldCheck size={22} />} title="JWT Secured" sub="Bcrypt + RBAC" />
-            <Feature icon={<Layers size={22} />} title="Isolated" sub="Multi-Tenant" />
+            <Feature icon={<Layers size={22} />} title="Isolated" sub="Role Guarded" />
             <Feature icon={<Cpu size={22} />} title="AI-Driven" sub="Gemini + Fallback" />
           </div>
 
-          {/* Live Telemetry Stats Bar */}
           <SpotlightCard className="bg-white/[0.025] backdrop-blur-2xl p-6 rounded-3xl border border-white/[0.08] shadow-2xl">
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.06]">
               <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-white/45 flex items-center gap-2">
@@ -510,7 +503,7 @@ export default function Login() {
                 Live Cluster Metrics
               </span>
               <span className="text-[10px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-0.5 rounded-full">
-                SYNCED 5s
+                LIVE DB
               </span>
             </div>
             <div className="grid grid-cols-4 gap-4">
@@ -522,59 +515,56 @@ export default function Login() {
           </SpotlightCard>
         </motion.div>
 
-        {/* RIGHT SIDE: Luxury Glass Access Portal Card */}
+        {/* RIGHT SIDE: Access Portal Card */}
         <motion.div
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-6 flex justify-center w-full"
         >
           <SpotlightCard
             glowColor="rgba(34,211,238,0.16)"
-            className="w-full max-w-[460px] bg-[#080B14]/85 backdrop-blur-3xl p-8 sm:p-10 rounded-[2.25rem] border border-white/[0.1] shadow-[0_30px_100px_rgba(0,0,0,0.85)]"
+            className="w-full max-w-[460px] bg-[#080B14] md:bg-[#080B14]/85 md:backdrop-blur-2xl p-6 sm:p-10 rounded-[2rem] border border-white/[0.1] shadow-[0_24px_90px_rgba(0,0,0,0.85)]"
           >
-            {/* Top Laser Progress Bar During Authentication */}
             {loading && (
               <div className="absolute top-0 left-0 w-full h-[3px] bg-white/5 overflow-hidden">
                 <motion.div
                   initial={{ x: "-100%" }}
                   animate={{ x: "100%" }}
                   transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-                  className="w-1/2 h-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 shadow-[0_0_16px_#22d3ee]"
+                  className="w-1/2 h-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400"
                 />
               </div>
             )}
 
-            {/* Mobile Logo */}
-            <div className="flex lg:hidden justify-center mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-white text-black flex items-center justify-center shadow-[0_0_25px_rgba(34,211,238,0.35)]">
+            <div className="flex lg:hidden justify-center mb-5">
+              <div className="w-12 h-12 rounded-2xl bg-white text-black flex items-center justify-center shadow-[0_0_25px_rgba(34,211,238,0.3)]">
                 <ShieldCheck size={24} />
               </div>
             </div>
 
-            <div className="text-center mb-8">
-              <p className="inline-flex items-center gap-2 text-[11px] font-mono font-black text-cyan-400 uppercase tracking-[0.28em] mb-3">
+            <div className="text-center mb-7">
+              <p className="inline-flex items-center gap-2 text-[11px] font-mono font-black text-cyan-400 uppercase tracking-[0.28em] mb-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
                 {getGreeting()}
               </p>
               <h2 className="text-3xl sm:text-4xl font-black tracking-tighter text-white">
-                ACCESS <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-fuchsia-400">PORTAL.</span>
+                SIGN <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-fuchsia-400">IN.</span>
               </h2>
               <p className="text-white/45 text-sm font-medium mt-2">
                 {activeAutoRole
                   ? `Initializing ${activeAutoRole.toUpperCase()} sandbox node...`
-                  : "Enterprise Identity Verification"}
+                  : "Access your H&P Solutions workspace"}
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Corporate Email */}
               <div>
                 <label
                   htmlFor="email"
                   className="block text-[11px] font-bold uppercase tracking-widest text-white/55 mb-2 ml-1"
                 >
-                  Corporate Email
+                  Email Address
                 </label>
                 <div className="relative group">
                   <Mail
@@ -587,26 +577,25 @@ export default function Login() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 pl-12 pr-4 py-3.5 rounded-2xl focus:bg-black/80 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium text-white placeholder-white/25 text-sm"
+                    className="w-full bg-black/55 border border-white/10 pl-12 pr-4 py-3.5 rounded-2xl focus:bg-black/80 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium text-white placeholder-white/25 text-sm"
                     placeholder="name@company.com"
                   />
                 </div>
               </div>
 
-              {/* Access Key */}
               <div>
                 <div className="flex justify-between items-center mb-2 px-1">
                   <label
                     htmlFor="password"
                     className="text-[11px] font-bold uppercase tracking-widest text-white/55"
                   >
-                    Access Key
+                    Password
                   </label>
                   <Link
                     to="/forgot-password"
                     className="text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
                   >
-                    Forgot Key?
+                    Forgot Password?
                   </Link>
                 </div>
                 <div className="relative group">
@@ -620,12 +609,13 @@ export default function Login() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 pl-12 pr-12 py-3.5 rounded-2xl focus:bg-black/80 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium text-white placeholder-white/25 text-sm"
+                    className="w-full bg-black/55 border border-white/10 pl-12 pr-12 py-3.5 rounded-2xl focus:bg-black/80 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium text-white placeholder-white/25 text-sm"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-white/35 hover:text-white transition-colors"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -633,7 +623,6 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Magnetic Primary CTA */}
               <div className="pt-2">
                 <MagneticButton
                   type="submit"
@@ -643,11 +632,11 @@ export default function Login() {
                   {loading ? (
                     <>
                       <span className="animate-spin h-4 w-4 border-2 border-black/30 border-t-black rounded-full" />
-                      Authenticating...
+                      Signing In...
                     </>
                   ) : (
                     <>
-                      Authenticate Session <ArrowRight size={16} />
+                      Sign In <ArrowRight size={16} />
                     </>
                   )}
                 </MagneticButton>
@@ -657,7 +646,7 @@ export default function Login() {
             {/* Instant 1-Click Sandbox Nodes */}
             <div className="mt-7 pt-6 border-t border-white/[0.08]">
               <p className="text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-white/40 text-center mb-3">
-                Instant 1-Click Sandbox Nodes
+                Or Try 1-Click Live Sandbox
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <QuickRoleBtn
@@ -704,18 +693,19 @@ export default function Login() {
         </motion.div>
       </main>
 
-      {/* Clean Non-Overlapping Minimal Footer */}
-      <footer className="relative z-10 border-t border-white/[0.06] bg-black/50 backdrop-blur-md py-5 px-6">
+      <footer className="relative z-10 border-t border-white/[0.06] bg-black/60 py-5 px-6">
         <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-white/35">
           <div>© {new Date().getFullYear()} H&P Solutions • Enterprise Portal</div>
           <div className="flex flex-wrap justify-center items-center gap-6">
             <button
+              type="button"
               onClick={() => setPrivacyOpen(true)}
               className="hover:text-white transition-colors"
             >
               Privacy Policy
             </button>
             <button
+              type="button"
               onClick={() => setTermsOpen(true)}
               className="hover:text-white transition-colors"
             >
@@ -728,7 +718,6 @@ export default function Login() {
         </div>
       </footer>
 
-      {/* Animated Modals */}
       <AnimatePresence>
         {privacyOpen && (
           <Modal title="Privacy Policy" close={() => setPrivacyOpen(false)}>
@@ -753,8 +742,6 @@ export default function Login() {
     </div>
   );
 }
-
-// --- SUB-COMPONENTS ---
 
 function Feature({ icon, title, sub }) {
   return (
@@ -805,14 +792,15 @@ function Modal({ title, children, close }) {
         onClick={close}
       />
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        initial={{ opacity: 0, y: 16, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.96 }}
+        exit={{ opacity: 0, y: 16, scale: 0.96 }}
         className="bg-[#090B14] p-8 rounded-3xl shadow-2xl max-w-lg w-full border border-white/15 relative z-10"
       >
         <div className="flex justify-between items-center mb-5">
           <h2 className="font-black text-2xl uppercase tracking-tight text-white">{title}</h2>
           <button
+            type="button"
             onClick={close}
             className="text-white/40 hover:text-white bg-white/5 hover:bg-white/10 rounded-full p-2 transition-colors"
           >
@@ -823,6 +811,7 @@ function Modal({ title, children, close }) {
           {children}
         </div>
         <button
+          type="button"
           onClick={close}
           className="w-full bg-white text-black font-black py-3.5 rounded-xl uppercase tracking-widest text-xs hover:bg-slate-200 transition-colors"
         >

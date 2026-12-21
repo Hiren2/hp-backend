@@ -306,6 +306,10 @@ export default function Checkout() {
   };
 
   const initiatePayment = () => {
+    if (cart.length === 0) {
+      showToast("Your cart is empty", "error");
+      return;
+    }
     if (!isAddressValid) {
       showToast("Please provide complete valid address details", "error");
       return;
@@ -350,15 +354,39 @@ export default function Checkout() {
   };
 
   const processFinalOrder = async (paymentResult) => {
+    if (cart.length === 0) {
+      showToast("Your cart is empty", "error");
+      return;
+    }
     setLoading(true);
     try {
+      let fixedCouponUsed = false;
+
       for (let item of cart) {
+        let couponCodeToSend = null;
+        if (appliedCoupon) {
+          const catRule = String(
+            appliedCoupon.applicableCategory || "all"
+          ).toLowerCase();
+          const itemMatches =
+            catRule === "all" ||
+            String(item.category || "").toLowerCase() === catRule;
+
+          if (itemMatches) {
+            if (appliedCoupon.type === "percent") {
+              couponCodeToSend = appliedCoupon.code;
+            } else if (!fixedCouponUsed) {
+              couponCodeToSend = appliedCoupon.code;
+              fixedCouponUsed = true;
+            }
+          }
+        }
+
         const res = await api.post("/orders", {
           serviceId: item._id,
           address,
           paymentMethod: method === "cod" ? "cod" : "Online",
-          couponCode: appliedCoupon ? appliedCoupon.code : null,
-          discountValue: discountAmount
+          couponCode: couponCodeToSend
         });
 
         if (paymentResult === "success") {
@@ -371,8 +399,12 @@ export default function Checkout() {
       clearCart();
       showToast("Order Placed Successfully!", "success");
       setTimeout(() => navigate("/my-orders"), 1500);
-    } catch {
-      showToast("Order processing failed", "error");
+    } catch (err) {
+      console.error("ORDER ERROR:", err.response?.data || err);
+      showToast(
+        err.response?.data?.message || "Order processing failed",
+        "error"
+      );
     } finally {
       setLoading(false);
     }

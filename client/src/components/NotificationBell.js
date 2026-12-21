@@ -22,26 +22,51 @@ export default function NotificationBell() {
   const [isUpdating, setIsUpdating] = useState(false);
 
   const dropdownRef = useRef(null);
-  const intervalRef = useRef(null);
+  const updatingRef = useRef(false);
+  const inFlightRef = useRef(false);
 
   const fetchNotifications = useCallback(async () => {
+    if (updatingRef.current || inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const res = await api.get("/notifications");
-      if (!isUpdating) {
-        setNotifications(res.data || []);
+      if (!updatingRef.current && Array.isArray(res.data)) {
+        setNotifications(res.data);
       }
     } catch (err) {
       console.error("FETCH ERROR:", err);
+    } finally {
+      inFlightRef.current = false;
     }
-  }, [isUpdating]);
+  }, []);
 
   useEffect(() => {
     fetchNotifications();
-    intervalRef.current = setInterval(() => {
-      fetchNotifications();
-    }, 5000);
-    return () => clearInterval(intervalRef.current);
+
+    const interval = setInterval(() => {
+      if (!document.hidden) {
+        fetchNotifications();
+      }
+    }, 45000);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchNotifications();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    if (open) {
+      fetchNotifications();
+    }
+  }, [open, fetchNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -56,21 +81,21 @@ export default function NotificationBell() {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const markAllRead = async () => {
+    const prevNotifications = [...notifications];
+    updatingRef.current = true;
+    setIsUpdating(true);
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+
     try {
-      setIsUpdating(true);
       const res = await api.put("/notifications/read-all");
-
-      if (res.data?.data) {
+      if (Array.isArray(res.data?.data)) {
         setNotifications(res.data.data);
-      } else {
-        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       }
-
-      setTimeout(() => {
-        setIsUpdating(false);
-      }, 500);
     } catch (err) {
       console.error("MARK READ ERROR:", err);
+      setNotifications(prevNotifications);
+    } finally {
+      updatingRef.current = false;
       setIsUpdating(false);
     }
   };
@@ -90,16 +115,19 @@ export default function NotificationBell() {
   };
 
   const clearAllNotifications = async () => {
+    const prevNotifications = [...notifications];
+    updatingRef.current = true;
+    setIsUpdating(true);
+    setNotifications([]);
+    setOpen(false);
+
     try {
-      setIsUpdating(true);
-      for (const n of notifications) {
-        await api.delete(`/notifications/${n._id}`);
-      }
-      setNotifications([]);
-      setOpen(false);
+      await api.delete("/notifications/clear-all");
     } catch (err) {
       console.error("CLEAR ALL ERROR:", err);
+      setNotifications(prevNotifications);
     } finally {
+      updatingRef.current = false;
       setIsUpdating(false);
     }
   };
@@ -165,7 +193,6 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Luxury Obsidian Bell Trigger */}
       <motion.button
         whileTap={{ scale: 0.92 }}
         onClick={() => setOpen(!open)}
@@ -187,13 +214,12 @@ export default function NotificationBell() {
           <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 left-0 top-0" />
             <span className="relative inline-flex rounded-full h-4 min-w-[16px] px-1 bg-gradient-to-r from-rose-500 to-fuchsia-500 text-[9px] text-white font-black items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.7)]">
-              {unreadCount > 9 ? "9+" : unreadCount}
+              {unreadCount}
             </span>
           </span>
         )}
       </motion.button>
 
-      {/* Luxury Animated Dropdown Panel */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -203,10 +229,8 @@ export default function NotificationBell() {
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             className="fixed sm:absolute right-3 sm:right-0 top-[70px] sm:top-auto sm:mt-3 w-[calc(100vw-24px)] sm:w-[400px] bg-[#080B14]/95 backdrop-blur-3xl shadow-[0_25px_90px_rgba(0,0,0,0.92)] rounded-[1.75rem] border border-white/15 z-50 overflow-hidden"
           >
-            {/* Top Neon Accent Line */}
             <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500 z-20" />
 
-            {/* Header */}
             <div className="flex justify-between items-center px-5 py-4 border-b border-white/[0.08] bg-white/[0.02]">
               <div className="flex items-center gap-2.5">
                 <Sparkles size={14} className="text-cyan-400" />
@@ -214,21 +238,21 @@ export default function NotificationBell() {
                   Alerts
                 </h3>
                 <span className="bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 px-2 py-0.5 rounded-full text-[10px] font-mono font-black">
-                  {notifications.length}
+                  {unreadCount} unread
                 </span>
               </div>
 
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="text-[10px] font-mono font-black uppercase tracking-wider text-cyan-300 hover:text-white flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 rounded-lg border border-cyan-500/25 transition-all"
+                  disabled={isUpdating}
+                  className="text-[10px] font-mono font-black uppercase tracking-wider text-cyan-300 hover:text-white flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 rounded-lg border border-cyan-500/25 transition-all disabled:opacity-40"
                 >
                   <CheckCheck size={13} /> Mark all read
                 </button>
               )}
             </div>
 
-            {/* Notification List */}
             <div className="max-h-[390px] overflow-y-auto custom-scrollbar">
               {notifications.length === 0 ? (
                 <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
@@ -259,7 +283,6 @@ export default function NotificationBell() {
                             : "hover:bg-white/[0.03]"
                         }`}
                       >
-                        {/* Glowing Unread Indicator */}
                         {!n.isRead && (
                           <div className="absolute left-0 top-0 h-full w-[3px] bg-gradient-to-b from-cyan-400 to-fuchsia-400 shadow-[0_0_12px_#22d3ee]" />
                         )}
@@ -296,7 +319,6 @@ export default function NotificationBell() {
                           </div>
                         </div>
 
-                        {/* Individual Delete Button */}
                         <button
                           onClick={(e) => deleteNotification(n._id, e)}
                           className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 bg-white/[0.04] hover:bg-rose-500/20 text-white/35 hover:text-rose-400 border border-white/10 hover:border-rose-500/35 rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
@@ -311,10 +333,9 @@ export default function NotificationBell() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="px-5 py-3 border-t border-white/[0.08] bg-black/50 flex items-center justify-between">
               <p className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-[0.2em]">
-                Live Feed
+                {notifications.length} Total
               </p>
               {notifications.length > 0 && (
                 <button

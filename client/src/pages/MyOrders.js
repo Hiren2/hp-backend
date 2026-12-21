@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Swal from "sweetalert2";
 import api from "../api/api";
 import GlobalLoader from "../components/GlobalLoader";
 import EmptyState from "../components/EmptyState";
 import { generateInvoice } from "../utils/generateInvoice";
 import { getUser } from "../utils/auth";
+import { useDomain } from "../context/DomainContext";
 
 import {
   Package,
@@ -25,6 +27,14 @@ import {
 } from "lucide-react";
 
 const STEPS = ["Pending", "Approved", "Processing", "Shipped", "Completed"];
+
+const escapeHtml = (str = "") =>
+  String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -94,7 +104,6 @@ const MOOD_CONFIG = {
   }
 };
 
-// --- Luxury Reactive Animated Character ---
 function MoodCharacter({ activeRating }) {
   const mood = MOOD_CONFIG[activeRating] || MOOD_CONFIG[0];
 
@@ -248,7 +257,6 @@ function MoodCharacter({ activeRating }) {
   );
 }
 
-// --- Mouse-Tracking Spotlight Glass Container ---
 function SpotlightCard({
   children,
   className = "",
@@ -288,6 +296,9 @@ export default function MyOrders() {
   const [selectedOrderId, setSelectedOrderId] = useState(null);
 
   const currentUser = getUser();
+  const currentUserId = currentUser?._id || currentUser?.id;
+  const { domain } = useDomain();
+  const labels = domain.labels;
 
   const [showModal, setShowModal] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
@@ -298,51 +309,58 @@ export default function MyOrders() {
   const [ratedServices, setRatedServices] = useState(new Set());
 
   useEffect(() => {
-    fetchMyOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let active = true;
 
-  const fetchMyOrders = async () => {
-    try {
-      const res = await api.get("/orders/my");
-      const fetchedOrders = res.data || [];
-      setOrders(fetchedOrders);
-      if (fetchedOrders.length > 0) {
-        setSelectedOrderId(fetchedOrders[0]._id);
-      }
+    const loadOrders = async () => {
+      try {
+        const res = await api.get("/orders/my");
+        const fetchedOrders = res.data || [];
+        if (!active) return;
 
-      const completedServiceIds = [
-        ...new Set(
-          fetchedOrders
-            .filter((o) => o.status === "Completed" && o.service)
-            .map((o) => (typeof o.service === "object" ? o.service._id : o.service))
-        )
-      ];
-
-      const ratedSet = new Set();
-
-      for (let sId of completedServiceIds) {
-        try {
-          const revRes = await api.get(`/reviews/service/${sId}`);
-          const hasRated = revRes.data.some(
-            (r) =>
-              String(r.user?._id || r.user) ===
-              String(currentUser?._id || currentUser?.id)
-          );
-          if (hasRated) {
-            ratedSet.add(String(sId));
-          }
-        } catch {
-          console.warn(`Could not check reviews for service ${sId}`);
+        setOrders(fetchedOrders);
+        if (fetchedOrders.length > 0) {
+          setSelectedOrderId(fetchedOrders[0]._id);
         }
+
+        const completedServiceIds = [
+          ...new Set(
+            fetchedOrders
+              .filter((o) => o.status === "Completed" && o.service)
+              .map((o) => (typeof o.service === "object" ? o.service._id : o.service))
+          )
+        ];
+
+        const ratedSet = new Set();
+
+        for (let sId of completedServiceIds) {
+          try {
+            const revRes = await api.get(`/reviews/service/${sId}`);
+            const hasRated = revRes.data.some(
+              (r) => String(r.user?._id || r.user) === String(currentUserId)
+            );
+            if (hasRated) {
+              ratedSet.add(String(sId));
+            }
+          } catch {
+            console.warn(`Could not check reviews for service ${sId}`);
+          }
+        }
+
+        if (active) {
+          setRatedServices(ratedSet);
+        }
+      } catch {
+        if (active) setOrders([]);
+      } finally {
+        if (active) setLoading(false);
       }
-      setRatedServices(ratedSet);
-    } catch {
-      setOrders([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    loadOrders();
+    return () => {
+      active = false;
+    };
+  }, [currentUserId]);
 
   const filteredOrders = orders.filter((o) => {
     if (filterTab === "all") return true;
@@ -353,7 +371,6 @@ export default function MyOrders() {
     return true;
   });
 
-  // Ensure selected order stays valid when switching filter tabs
   const activeOrder =
     filteredOrders.find((o) => o._id === selectedOrderId) ||
     filteredOrders[0] ||
@@ -363,7 +380,7 @@ export default function MyOrders() {
 
   const getDisplayName = () => {
     const raw = currentUser?.name?.trim();
-    if (!raw) return "Customer";
+    if (!raw) return labels.roles.user;
     return raw.split(" ")[0];
   };
 
@@ -373,15 +390,15 @@ export default function MyOrders() {
       const shortId = order._id.slice(-6).toUpperCase();
       const safeName = currentUser?.name
         ? currentUser.name.trim().replace(/\s+/g, "_")
-        : "Customer";
+        : labels.roles.user;
 
       if (typeof doc.setProperties === "function") {
         doc.setProperties({
-          title: `${getDisplayName()}'s Order Invoice #${shortId}`
+          title: `${getDisplayName()}'s ${labels.orders} Invoice #${shortId}`
         });
       }
 
-      doc.save(`${safeName}_Order_Invoice_${shortId}.pdf`);
+      doc.save(`${safeName}_Invoice_${shortId}.pdf`);
     } catch (err) {
       console.error("Download error:", err);
     }
@@ -392,7 +409,8 @@ export default function MyOrders() {
       const doc = await generateInvoice(order);
       const shortId = order._id.slice(-6).toUpperCase();
       const firstName = getDisplayName();
-      const tabTitle = `${firstName}'s Order Invoice #${shortId} | H&P Solutions`;
+      const tabTitle = `${firstName}'s ${labels.orders} Invoice #${shortId} | H&P Solutions`;
+      const safeTitle = escapeHtml(tabTitle);
 
       if (typeof doc.setProperties === "function") {
         doc.setProperties({ title: tabTitle });
@@ -408,7 +426,7 @@ export default function MyOrders() {
           <html lang="en">
             <head>
               <meta charset="utf-8" />
-              <title>${tabTitle}</title>
+              <title>${safeTitle}</title>
               <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
               <style>
                 html, body {
@@ -428,7 +446,7 @@ export default function MyOrders() {
               </style>
             </head>
             <body>
-              <iframe src="${blobUrl}" title="${tabTitle}"></iframe>
+              <iframe src="${blobUrl}" title="${safeTitle}"></iframe>
             </body>
           </html>
         `);
@@ -449,7 +467,24 @@ export default function MyOrders() {
   };
 
   const submitReview = async () => {
-    if (rating === 0) return alert("Please select stars");
+    if (rating === 0) {
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "warning",
+        title: "Select a star rating first",
+        showConfirmButton: false,
+        timer: 2600,
+        timerProgressBar: true,
+        background: "#080B14",
+        color: "#f8fafc",
+        customClass: {
+          popup: "border border-amber-400/35 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)]"
+        }
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       await api.post("/reviews", {
@@ -457,12 +492,37 @@ export default function MyOrders() {
         rating,
         comment
       });
-      alert("Thank you for your review!");
 
       setRatedServices((prev) => new Set(prev).add(String(selectedService)));
       closeModal();
+
+      Swal.fire({
+        icon: "success",
+        title: "Review Published",
+        text: "Thank you for sharing your experience with H&P Solutions.",
+        confirmButtonText: "Done",
+        confirmButtonColor: "#22d3ee",
+        background: "#080B14",
+        color: "#f8fafc",
+        customClass: {
+          popup: "border border-cyan-400/30 rounded-3xl shadow-[0_25px_90px_rgba(0,0,0,0.9)]",
+          confirmButton: "text-black font-black uppercase tracking-widest text-xs px-6 py-3 rounded-xl"
+        }
+      });
     } catch {
-      alert("Failed to submit review. You may have already rated this.");
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Submit",
+        text: "You may have already rated this service.",
+        confirmButtonText: "Okay",
+        confirmButtonColor: "#e11d48",
+        background: "#080B14",
+        color: "#f8fafc",
+        customClass: {
+          popup: "border border-rose-500/30 rounded-3xl shadow-[0_25px_90px_rgba(0,0,0,0.9)]",
+          confirmButton: "font-black uppercase tracking-widest text-xs px-6 py-3 rounded-xl"
+        }
+      });
     } finally {
       setSubmitting(false);
     }
@@ -471,7 +531,7 @@ export default function MyOrders() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#030308] flex items-center justify-center">
-        <GlobalLoader text="Loading your orders..." />
+        <GlobalLoader text={`Loading your ${labels.orders.toLowerCase()}...`} />
       </div>
     );
   }
@@ -501,7 +561,6 @@ export default function MyOrders() {
 
   return (
     <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-cyan-500/40 selection:text-cyan-100">
-      {/* Subtle Ambient Background Orbs & Grid */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)]" />
         <div className="absolute top-[-20%] left-[-10%] w-[45vw] h-[45vw] bg-cyan-600/10 rounded-full blur-[160px]" />
@@ -514,7 +573,6 @@ export default function MyOrders() {
         animate="show"
         className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
       >
-        {/* V25 Liquid Glass Header + Talmo Pill Filter */}
         <motion.div variants={fadeUp}>
           <SpotlightCard
             glowColor="rgba(34,211,238,0.18)"
@@ -524,23 +582,22 @@ export default function MyOrders() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
-                  <Sparkles size={12} /> Client Ledger
+                  <Sparkles size={12} /> {labels.roles.user} Ledger
                 </div>
-                <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white">
+                <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white uppercase">
                   <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-fuchsia-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
                     <Package size={22} className="text-cyan-300" />
                   </span>
-                  ORDER{" "}
+                  {labels.orders}{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-fuchsia-400">
                     HISTORY.
                   </span>
                 </h1>
                 <p className="text-white/50 mt-2 text-sm sm:text-base font-medium">
-                  Select any order to inspect live fulfillment milestones and instant PDF invoices.
+                  Select any record to inspect live fulfillment milestones and instant PDF invoices.
                 </p>
               </div>
 
-              {/* Filter Pill Switcher */}
               <div className="flex flex-wrap items-center gap-3">
                 <div className="inline-flex items-center p-1.5 rounded-full bg-black/60 border border-white/[0.08] backdrop-blur-xl">
                   {filterTabs.map((tab) => {
@@ -583,12 +640,11 @@ export default function MyOrders() {
           </SpotlightCard>
         </motion.div>
 
-        {/* V25 Split-View Content */}
         {orders.length === 0 ? (
           <motion.div variants={fadeUp} className="pt-6">
             <EmptyState
-              title="No orders found"
-              description="Head over to the Marketplace to get started."
+              title={`No ${labels.orders.toLowerCase()} found`}
+              description={`Head over to ${labels.servicesLong} to get started.`}
             />
           </motion.div>
         ) : filteredOrders.length === 0 ? (
@@ -597,17 +653,18 @@ export default function MyOrders() {
             className="bg-[#080B14]/80 border border-white/[0.08] rounded-[2rem] p-12 text-center text-white/45"
           >
             <Package size={36} className="mx-auto mb-3 opacity-50" />
-            <p className="font-bold text-white/70">No orders in this filter</p>
+            <p className="font-bold text-white/70">
+              No {labels.orders.toLowerCase()} in this filter
+            </p>
             <button
               onClick={() => setFilterTab("all")}
               className="mt-4 px-5 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-mono font-bold hover:bg-cyan-500/25 transition-colors"
             >
-              Show All Orders
+              Show All {labels.orders}
             </button>
           </motion.div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT COLUMN (7 cols): Interactive Glass Order Ledger */}
             <div className="lg:col-span-7 space-y-3">
               {filteredOrders.map((order) => {
                 const isSelected = activeOrder?._id === order._id;
@@ -647,7 +704,7 @@ export default function MyOrders() {
 
                         <div className="min-w-0">
                           <h3 className="text-base font-black text-white truncate tracking-tight group-hover:text-cyan-200 transition-colors">
-                            {order.service?.name || "Service Request"}
+                            {order.service?.name || `${labels.services} Request`}
                           </h3>
                           <div className="flex items-center gap-2.5 mt-1 text-[11px] font-mono text-white/45">
                             <span className="text-cyan-300/80 font-bold">
@@ -679,7 +736,6 @@ export default function MyOrders() {
               })}
             </div>
 
-            {/* RIGHT COLUMN (5 cols): Sticky V25 Live Invoice & Fulfillment Inspector */}
             <div className="lg:col-span-5 lg:sticky lg:top-24">
               <AnimatePresence mode="wait">
                 {activeOrder && (
@@ -701,14 +757,13 @@ export default function MyOrders() {
                       <div className="h-[2px] w-full bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500" />
 
                       <div className="p-6 sm:p-7 space-y-6">
-                        {/* Receipt Header */}
                         <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-5">
                           <div>
                             <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-cyan-300 mb-1.5">
                               <Receipt size={12} /> Live Receipt Preview
                             </div>
                             <h2 className="text-xl font-black text-white tracking-tight leading-snug">
-                              {activeOrder.service?.name || "Service Request"}
+                              {activeOrder.service?.name || `${labels.services} Request`}
                             </h2>
                             <p className="text-xs font-mono text-white/45 mt-1">
                               REF: #{activeOrder._id.slice(-6).toUpperCase()}
@@ -717,11 +772,10 @@ export default function MyOrders() {
                           <StatusBadge status={activeOrder.status} />
                         </div>
 
-                        {/* Metadata Summary Box */}
                         <div className="grid grid-cols-2 gap-3 bg-black/45 p-4 rounded-2xl border border-white/[0.06]">
                           <div>
                             <p className="text-[10px] font-mono uppercase tracking-widest text-white/35">
-                              Order Date
+                              Booking Date
                             </p>
                             <p className="text-xs font-mono font-bold text-white mt-1">
                               {new Date(activeOrder.createdAt).toLocaleDateString()}
@@ -729,10 +783,10 @@ export default function MyOrders() {
                           </div>
                           <div>
                             <p className="text-[10px] font-mono uppercase tracking-widest text-white/35">
-                              Client
+                              {labels.roles.user}
                             </p>
                             <p className="text-xs font-bold text-white mt-1 truncate">
-                              {currentUser?.name || "Customer"}
+                              {currentUser?.name || labels.roles.user}
                             </p>
                           </div>
                           {(activeOrder.totalAmount !== undefined ||
@@ -753,7 +807,6 @@ export default function MyOrders() {
                           )}
                         </div>
 
-                        {/* Fulfillment Progress OR Rejection Notice */}
                         {activeIsRejected ? (
                           <div className="space-y-3">
                             {activeOrder.managerNotes && (
@@ -764,7 +817,7 @@ export default function MyOrders() {
                                 />
                                 <div>
                                   <p className="text-[10px] font-mono font-bold text-rose-300 uppercase tracking-widest">
-                                    Manager's Note
+                                    {labels.roles.manager}'s Note
                                   </p>
                                   <p className="text-xs font-medium text-rose-100/85 mt-1 leading-relaxed">
                                     {activeOrder.managerNotes}
@@ -824,7 +877,6 @@ export default function MyOrders() {
                           </div>
                         )}
 
-                        {/* Action Buttons */}
                         {!activeIsRejected && (
                           <div className="space-y-2.5 pt-2">
                             <div className="grid grid-cols-2 gap-3">
@@ -867,7 +919,7 @@ export default function MyOrders() {
 
                         <div className="pt-3 border-t border-white/[0.06] flex items-center justify-center gap-2 text-[10px] font-mono text-white/35">
                           <ShieldCheck size={13} className="text-emerald-400" />
-                          Verified H&P Enterprise Invoice
+                          Verified H&P {domain.shortLabel} Invoice
                         </div>
                       </div>
                     </SpotlightCard>
@@ -879,7 +931,6 @@ export default function MyOrders() {
         )}
       </motion.div>
 
-      {/* Luxury Animated Rating Modal with Reactive Character */}
       <AnimatePresence>
         {showModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -907,7 +958,7 @@ export default function MyOrders() {
               </button>
 
               <p className="text-[10px] font-mono font-bold uppercase tracking-[0.25em] text-amber-400 mb-1 text-center">
-                Service Feedback
+                {labels.feedback}
               </p>
               <h2 className="text-2xl font-black text-white tracking-tight mb-5 text-center">
                 Rate Experience

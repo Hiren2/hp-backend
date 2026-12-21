@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import Swal from "sweetalert2";
 import api from "../api/api";
 import GlobalLoader from "../components/GlobalLoader";
+import { useDomain } from "../context/DomainContext";
 
 import {
   PieChart,
@@ -31,7 +33,13 @@ import {
   XCircle,
   ArrowRight,
   FileText,
-  Zap
+  Zap,
+  Globe,
+  ShoppingBag,
+  HeartPulse,
+  GraduationCap,
+  Check,
+  RotateCcw
 } from "lucide-react";
 
 const COLORS = ["#f59e0b", "#22d3ee", "#f43f5e"];
@@ -53,7 +61,30 @@ const fadeUp = {
   }
 };
 
-// --- Mouse-Tracking Spotlight Glass Container ---
+const DOMAIN_META = [
+  {
+    id: "marketplace",
+    icon: <ShoppingBag size={15} />,
+    activeBg: "from-cyan-400 via-white to-cyan-300",
+    cardBorder: "border-cyan-400/45 bg-cyan-500/10",
+    badge: "text-cyan-300 bg-cyan-500/15 border-cyan-400/30"
+  },
+  {
+    id: "hospital",
+    icon: <HeartPulse size={15} />,
+    activeBg: "from-emerald-400 via-white to-teal-300",
+    cardBorder: "border-emerald-400/45 bg-emerald-500/10",
+    badge: "text-emerald-300 bg-emerald-500/15 border-emerald-400/30"
+  },
+  {
+    id: "school",
+    icon: <GraduationCap size={15} />,
+    activeBg: "from-violet-400 via-white to-fuchsia-300",
+    cardBorder: "border-violet-400/45 bg-violet-500/10",
+    badge: "text-violet-300 bg-violet-500/15 border-violet-400/30"
+  }
+];
+
 function SpotlightCard({
   children,
   className = "",
@@ -86,7 +117,6 @@ function SpotlightCard({
   );
 }
 
-// --- V25 Glowing Circular SVG Ring Gauge ---
 function CircularGauge({
   percentage,
   label,
@@ -154,21 +184,71 @@ export default function SuperAdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [resettingSandbox, setResettingSandbox] = useState(false);
+  const [statusBanner, setStatusBanner] = useState(null);
+
+  const { domainId, domain, setDomainId, presets, isDemoDomainEnabled } =
+    useDomain();
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await api.get("/admin/stats");
+      setStats(res.data);
+    } catch (err) {
+      console.error("SUPER ADMIN STATS ERROR", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await api.get("/admin/stats");
-        setStats(res.data);
-      } catch (err) {
-        console.error("SUPER ADMIN STATS ERROR", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchStats();
-  }, []);
+  }, [fetchStats]);
+
+  const handleSandboxReset = async () => {
+    const result = await Swal.fire({
+      title: "Reset Demo Sandbox?",
+      text: "Clears ONLY demo orders and logs, then seeds 3 fresh records. Real user data stays untouched.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#f59e0b",
+      cancelButtonColor: "#1e293b",
+      confirmButtonText: "Reset Sandbox",
+      cancelButtonText: "Cancel",
+      background: "#080B14",
+      color: "#f8fafc",
+      customClass: {
+        popup:
+          "border border-amber-400/30 rounded-3xl shadow-[0_25px_90px_rgba(0,0,0,0.9)]",
+        confirmButton:
+          "text-black font-black uppercase tracking-widest text-xs px-5 py-2.5 rounded-xl",
+        cancelButton:
+          "font-bold uppercase tracking-widest text-xs px-5 py-2.5 rounded-xl"
+      }
+    });
+
+    if (!result.isConfirmed) return;
+
+    setResettingSandbox(true);
+    setStatusBanner(null);
+
+    try {
+      const res = await api.post("/admin/sandbox/reset");
+      setStatusBanner({
+        type: "success",
+        text: res.data?.message || "Demo Sandbox reset & re-seeded cleanly!"
+      });
+      await fetchStats();
+    } catch (err) {
+      setStatusBanner({
+        type: "error",
+        text: err.response?.data?.message || "Failed to reset demo sandbox."
+      });
+    } finally {
+      setResettingSandbox(false);
+      setTimeout(() => setStatusBanner(null), 5000);
+    }
+  };
 
   if (loading) {
     return (
@@ -210,9 +290,10 @@ export default function SuperAdminDashboard() {
     { id: "governance", label: "Governance", icon: <ShieldCheck size={14} /> }
   ];
 
+  const labels = domain.labels;
+
   return (
     <div className="min-h-screen bg-[#030308] text-white font-sans antialiased relative overflow-x-hidden selection:bg-rose-500/40 selection:text-rose-100">
-      {/* Subtle Ambient Background Orbs & Architectural Grid */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)]" />
         <div className="absolute top-[-20%] left-[-10%] w-[45vw] h-[45vw] bg-rose-600/10 rounded-full blur-[160px]" />
@@ -225,7 +306,30 @@ export default function SuperAdminDashboard() {
         animate="show"
         className="relative z-10 max-w-7xl mx-auto pt-8 px-4 pb-16 space-y-6"
       >
-        {/* V25 Root Command Header + Talmo Pill Switcher */}
+        <AnimatePresence>
+          {statusBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className={`px-5 py-3.5 rounded-2xl border text-xs sm:text-sm font-mono font-bold flex items-center justify-between gap-3 ${
+                statusBanner.type === "success"
+                  ? "bg-emerald-500/15 border-emerald-400/35 text-emerald-200"
+                  : "bg-rose-500/15 border-rose-400/35 text-rose-200"
+              }`}
+            >
+              <span>{statusBanner.text}</span>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                className="text-white/60 hover:text-white text-xs uppercase"
+              >
+                Dismiss
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <motion.div variants={fadeUp}>
           <SpotlightCard
             glowColor="rgba(244,63,94,0.18)"
@@ -235,7 +339,7 @@ export default function SuperAdminDashboard() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-300 text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
-                  <Sparkles size={12} /> Tier 04 :: Root Override
+                  <Sparkles size={12} /> Tier 04 :: {labels.roles.superadmin} Override
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-black flex items-center gap-3 tracking-tighter text-white">
                   <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500/20 to-cyan-400/20 border border-rose-400/30 flex items-center justify-center shrink-0">
@@ -247,7 +351,7 @@ export default function SuperAdminDashboard() {
                   </span>
                 </h1>
                 <p className="text-white/50 mt-2 text-sm sm:text-base font-medium max-w-xl">
-                  Root-level access. Enterprise platform monitoring, health telemetry, and security governance.
+                  {domain.name} — {domain.tagline}.
                 </p>
               </div>
 
@@ -259,6 +363,19 @@ export default function SuperAdminDashboard() {
                   </span>
                 </div>
 
+                <button
+                  type="button"
+                  disabled={resettingSandbox}
+                  onClick={handleSandboxReset}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-400 hover:text-black border border-amber-400/35 text-amber-300 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  <RotateCcw
+                    size={14}
+                    className={resettingSandbox ? "animate-spin" : ""}
+                  />
+                  {resettingSandbox ? "Resetting..." : "Reset Sandbox"}
+                </button>
+
                 <Link
                   to="/superadmin/audit-logs"
                   className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-rose-500 hover:text-white border border-white/15 hover:border-rose-400 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
@@ -268,9 +385,8 @@ export default function SuperAdminDashboard() {
               </div>
             </div>
 
-            {/* Talmo Instant Pill Switcher + Manage Admins Jump */}
-            <div className="mt-6 pt-5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
-              <div className="inline-flex flex-wrap items-center p-1.5 rounded-2xl sm:rounded-full bg-black/60 border border-white/[0.08] backdrop-blur-xl">
+            <div className="mt-6 pt-5 border-t border-white/[0.07] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="inline-flex flex-wrap items-center p-1.5 rounded-2xl sm:rounded-full bg-black/60 border border-white/[0.08] backdrop-blur-xl w-fit">
                 {tabs.map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
@@ -302,48 +418,87 @@ export default function SuperAdminDashboard() {
                 })}
               </div>
 
-              <Link
-                to="/superadmin/manage-roles"
-                className="text-xs font-mono font-bold text-rose-300 hover:text-rose-200 transition-colors flex items-center gap-1.5"
-              >
-                Manage Admins & Roles <ArrowRight size={14} />
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                {isDemoDomainEnabled && (
+                  <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl sm:rounded-full bg-black/60 border border-white/[0.08]">
+                    <span className="px-2.5 text-[10px] font-mono font-bold uppercase tracking-widest text-white/40 flex items-center gap-1">
+                      <Globe size={12} className="text-cyan-400" /> Mode
+                    </span>
+                    {DOMAIN_META.map((item) => {
+                      const preset = presets[item.id];
+                      const isSelected = domainId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setDomainId(item.id)}
+                          className={`relative px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
+                            isSelected
+                              ? "text-black"
+                              : "text-white/55 hover:text-white"
+                          }`}
+                        >
+                          {isSelected && (
+                            <motion.span
+                              layoutId="domainPresetPill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 350,
+                                damping: 30
+                              }}
+                              className={`absolute inset-0 rounded-full bg-gradient-to-r ${item.activeBg} shadow-[0_0_18px_rgba(34,211,238,0.3)]`}
+                            />
+                          )}
+                          <span className="relative z-10 flex items-center gap-1.5">
+                            {item.icon} {preset.shortLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <Link
+                  to="/superadmin/manage-roles"
+                  className="text-xs font-mono font-bold text-rose-300 hover:text-rose-200 transition-colors flex items-center gap-1.5"
+                >
+                  Manage Admins <ArrowRight size={14} />
+                </Link>
+              </div>
             </div>
           </SpotlightCard>
         </motion.div>
 
-        {/* Core KPI Grid (Always Visible) */}
         <motion.div
           variants={fadeUp}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
           <StatCard
-            title="Total Users"
+            title={`Total ${labels.users}`}
             value={stats?.totalUsers || 0}
             icon={<Users size={20} />}
             theme="cyan"
           />
           <StatCard
-            title="Total Services"
+            title={`Total ${labels.services}`}
             value={stats?.totalServices || 0}
             icon={<Layers size={20} />}
             theme="indigo"
           />
           <StatCard
-            title="Total Orders"
+            title={`Total ${labels.orders}`}
             value={totalOrders}
             icon={<Package size={20} />}
             theme="fuchsia"
           />
           <StatCard
-            title="Orders Today"
+            title={`${labels.orders} Today`}
             value={stats?.todayOrders || 0}
             icon={<Activity size={20} />}
             theme="emerald"
           />
         </motion.div>
 
-        {/* Instant Morphing Tab Content */}
         <AnimatePresence mode="wait">
           {activeTab === "overview" && (
             <motion.div
@@ -354,7 +509,6 @@ export default function SuperAdminDashboard() {
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-5"
             >
-              {/* Left: Platform Health Overview */}
               <SpotlightCard
                 glowColor="rgba(34,211,238,0.12)"
                 className="lg:col-span-7 bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col justify-between"
@@ -363,7 +517,7 @@ export default function SuperAdminDashboard() {
                   <span className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
                     <Server size={16} />
                   </span>
-                  Platform Health Overview
+                  {isDemoDomainEnabled ? domain.shortLabel : "Platform"} Health Overview
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -388,7 +542,6 @@ export default function SuperAdminDashboard() {
                 </div>
               </SpotlightCard>
 
-              {/* Right: V25 Dual Circular SVG Gauges */}
               <SpotlightCard
                 glowColor="rgba(244,63,94,0.14)"
                 className="lg:col-span-5 bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col justify-between"
@@ -441,7 +594,6 @@ export default function SuperAdminDashboard() {
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 lg:grid-cols-2 gap-5"
             >
-              {/* Pie Chart */}
               <SpotlightCard
                 glowColor="rgba(34,211,238,0.14)"
                 className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
@@ -450,7 +602,7 @@ export default function SuperAdminDashboard() {
                   <span className="p-2 bg-indigo-500/10 border border-indigo-500/25 rounded-xl text-indigo-400">
                     <PieIcon size={16} />
                   </span>
-                  Order Status Analytics
+                  {labels.orders} Status Analytics
                 </h2>
 
                 <div className="h-[280px]">
@@ -502,7 +654,6 @@ export default function SuperAdminDashboard() {
                 </div>
               </SpotlightCard>
 
-              {/* Platform Insights */}
               <SpotlightCard
                 glowColor="rgba(217,70,239,0.14)"
                 className="bg-[#080B14]/85 backdrop-blur-2xl p-6 rounded-[1.75rem] border border-white/[0.08] shadow-xl flex flex-col"
@@ -516,15 +667,15 @@ export default function SuperAdminDashboard() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
                   <Insight
-                    text={`${stats?.totalUsers || 0} Active Users`}
+                    text={`${stats?.totalUsers || 0} Active ${labels.users}`}
                     color="cyan"
                   />
                   <Insight
-                    text={`${stats?.totalServices || 0} Hosted Services`}
+                    text={`${stats?.totalServices || 0} Hosted ${labels.services}`}
                     color="indigo"
                   />
                   <Insight
-                    text={`${totalOrders} Total Orders`}
+                    text={`${totalOrders} Total ${labels.orders}`}
                     color="fuchsia"
                   />
                   <Insight text={`${pendingTotal} Pending`} color="amber" />
@@ -542,7 +693,76 @@ export default function SuperAdminDashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25 }}
+              className="space-y-5"
             >
+              {isDemoDomainEnabled && (
+                <SpotlightCard
+                  glowColor="rgba(34,211,238,0.14)"
+                  className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-white/[0.07]">
+                    <h2 className="text-base font-black uppercase tracking-wider flex items-center gap-2.5 text-white">
+                      <span className="p-2 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-cyan-400">
+                        <Globe size={16} />
+                      </span>
+                      Dynamic Domain White-Label Engine
+                    </h2>
+                    <span className="text-[11px] font-mono text-white/45">
+                      Sandbox Demo Only — instant multi-tab terminology & role morphing
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {DOMAIN_META.map((item) => {
+                      const preset = presets[item.id];
+                      const isSelected = domainId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setDomainId(item.id)}
+                          className={`text-left p-5 rounded-2xl border transition-all duration-300 ${
+                            isSelected
+                              ? `${item.cardBorder} shadow-[0_10px_35px_rgba(0,0,0,0.45)]`
+                              : "bg-white/[0.02] border-white/[0.08] hover:border-white/20 hover:bg-white/[0.04]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold uppercase tracking-wider ${item.badge}`}
+                            >
+                              {item.icon} {preset.shortLabel}
+                            </span>
+                            {isSelected && (
+                              <span className="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center">
+                                <Check size={14} strokeWidth={3} />
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-black text-white text-sm tracking-tight">
+                            {preset.name}
+                          </p>
+                          <p className="text-xs text-white/45 mt-1 leading-relaxed">
+                            {preset.tagline}
+                          </p>
+                          <div className="mt-4 pt-3 border-t border-white/[0.07] flex flex-wrap gap-1.5 text-[10px] font-mono text-white/65">
+                            <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+                              {preset.labels.services}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+                              {preset.labels.orders}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+                              {preset.labels.roles.user} / {preset.labels.roles.manager}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SpotlightCard>
+              )}
+
               <SpotlightCard
                 glowColor="rgba(52,211,153,0.12)"
                 className="bg-[#080B14]/85 backdrop-blur-2xl p-6 sm:p-8 rounded-[1.75rem] border border-white/[0.08] shadow-xl"
@@ -570,7 +790,7 @@ export default function SuperAdminDashboard() {
                   <SecurityCard
                     icon={<Lock size={20} />}
                     title="System Governance"
-                    value="SuperAdmin root override active"
+                    value={`${labels.roles.superadmin} root override active`}
                     color="rose"
                   />
                 </div>
@@ -582,8 +802,6 @@ export default function SuperAdminDashboard() {
     </div>
   );
 }
-
-// --- SUB-COMPONENTS ---
 
 function StatCard({ title, value, icon, theme }) {
   const themeMap = {

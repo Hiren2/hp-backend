@@ -61,11 +61,27 @@ export default function ForgotPassword() {
 
     try {
       setLoading(true);
-      await api.post("/auth/verify-dob", { email, dob });
+      const normalizedEmail = email.trim().toLowerCase();
+      const res = await api.post("/auth/verify-dob", {
+        email: normalizedEmail,
+        dob
+      });
+
+      const resetToken = res.data?.resetToken;
+      if (!resetToken) {
+        showToast("Verification session could not be created", "error");
+        return;
+      }
 
       showToast("Verified — set new password", "success");
 
-      setTimeout(() => nav("/reset-password", { state: { email } }), 800);
+      setTimeout(
+        () =>
+          nav("/reset-password", {
+            state: { email: normalizedEmail, resetToken }
+          }),
+        800
+      );
     } catch (err) {
       showToast(
         err.response?.data?.message || "Verification failed",

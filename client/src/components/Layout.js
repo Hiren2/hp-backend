@@ -8,10 +8,12 @@ import {
 } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { getUser, logout, listenToLogout } from "../utils/auth";
+import useIdleTimeout from "../utils/useIdleTimeout";
 import { useCart } from "../context/CartContext";
 import { useDomain } from "../context/DomainContext";
 import NotificationBell from "./NotificationBell";
 import Chatbot from "./Chatbot";
+import DemoRoleSwitcher from "./DemoRoleSwitcher";
 import api from "../utils/api";
 import Swal from "sweetalert2";
 import {
@@ -38,7 +40,6 @@ import {
   Globe
 } from "lucide-react";
 
-// --- Luxury Pure-Code SVG Brand Emblem ---
 function BrandLogo({ size = "md" }) {
   const dim = size === "sm" ? "w-9 h-9" : "w-10 h-10";
   return (
@@ -85,7 +86,6 @@ function BrandLogo({ size = "md" }) {
   );
 }
 
-// --- Framer Motion Variants for Staggered Luxury Sidebar ---
 const listVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -106,7 +106,6 @@ const itemVariants = {
   }
 };
 
-// --- Reusable Luxury Sidebar Link ---
 function SidebarItem({
   to,
   icon,
@@ -136,7 +135,6 @@ function SidebarItem({
                   : "bg-transparent text-white/55 border-transparent hover:bg-white/[0.04] hover:border-white/[0.08] hover:text-white"
               }`}
             >
-              {/* Glowing Left Active Bar */}
               {active && (
                 <motion.span
                   layoutId="sidebarActiveGlow"
@@ -187,11 +185,13 @@ function SidebarItem({
 export default function Layout() {
   const [user, setUser] = useState(getUser());
   const { cartCount } = useCart();
-  const { domain, domainId, getRoleLabel } = useDomain();
+  const { domain, domainId, getRoleLabel, syncDomainSession } = useDomain();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [wishlistCount, setWishlistCount] = useState(0);
+
+  useIdleTimeout(user);
 
   const labels = domain.labels;
 
@@ -200,6 +200,15 @@ export default function Layout() {
     document.body.style.backgroundColor = "#030308";
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [open]);
+
   const fetchWishlistCount = useCallback(async () => {
     try {
       const res = await api.get("/auth/wishlist");
@@ -207,11 +216,10 @@ export default function Layout() {
         setWishlistCount(res.data.length);
       }
     } catch {
-      // Silently ignore background wishlist count errors
+      return;
     }
   }, []);
 
-  // Safe event-driven sync (eliminates 3-second polling rate-limit risk)
   useEffect(() => {
     listenToLogout(() => {
       window.location.replace("/login");
@@ -219,6 +227,7 @@ export default function Layout() {
 
     const handleProfileUpdate = () => {
       setUser(getUser());
+      syncDomainSession();
     };
 
     const handleWishlistUpdate = () => {
@@ -235,16 +244,16 @@ export default function Layout() {
       window.removeEventListener("userProfileUpdated", handleProfileUpdate);
       window.removeEventListener("wishlistUpdated", handleWishlistUpdate);
     };
-  }, [fetchWishlistCount]);
+  }, [fetchWishlistCount, syncDomainSession]);
 
-  // Refresh wishlist count cleanly on navigation for client users
   useEffect(() => {
     const current = getUser();
     setUser(current);
+    syncDomainSession();
     if (current && current.role === "user") {
       fetchWishlistCount();
     }
-  }, [location.pathname, fetchWishlistCount]);
+  }, [location.pathname, fetchWishlistCount, syncDomainSession]);
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -252,6 +261,7 @@ export default function Layout() {
   const profileImage = user?.image || null;
   const userRole = user.role?.toLowerCase()?.trim();
   const roleDisplay = getRoleLabel(user?.role);
+  const isDemoUser = Boolean(user?.isDemo);
   const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
 
   const domainAccentPill = {
@@ -302,7 +312,6 @@ export default function Layout() {
     });
   };
 
-  // Top Navigation Pill Styles
   const navBase =
     "px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all duration-300 border whitespace-nowrap";
   const navActive =
@@ -611,9 +620,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#030308] text-white font-sans selection:bg-cyan-500/40 selection:text-cyan-100">
-      {/* Luxury Obsidian Glass Header */}
       <header className="bg-[#060913]/85 backdrop-blur-2xl border-b border-white/[0.07] px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-[0_12px_40px_rgba(0,0,0,0.75)]">
-        {/* Subtle Top Shimmer Hairline */}
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent pointer-events-none" />
 
         <div className="flex items-center gap-3">
@@ -643,28 +650,37 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Center Role Navigation Pills */}
         <nav className="hidden xl:flex items-center gap-2 bg-white/[0.02] border border-white/[0.06] rounded-full px-2 py-1.5 overflow-x-auto max-w-3xl">
           {renderTopNav()}
         </nav>
 
-        {/* Right Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-          {/* Active White-Label Domain Indicator */}
-          <div
-            className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-widest ${
-              domainAccentPill[domainId] || domainAccentPill.marketplace
-            }`}
-            title={`Active White-Label Mode: ${domain.name}`}
-          >
-            <Globe size={11} />
-            {domain.shortLabel}
-          </div>
+          {isDemoUser && (
+            <div
+              className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-widest ${
+                domainAccentPill[domainId] || domainAccentPill.marketplace
+              }`}
+              title={`Active Sandbox Mode: ${domain.name}`}
+            >
+              <Globe size={11} />
+              {domain.shortLabel}
+            </div>
+          )}
 
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07] text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-            {roleDisplay}
-          </div>
+          {isDemoUser ? (
+            <div className="hidden sm:block">
+              <DemoRoleSwitcher
+                user={user}
+                roleDisplay={roleDisplay}
+                variant="header"
+              />
+            </div>
+          ) : (
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07] text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
+              {roleDisplay}
+            </div>
+          )}
 
           <NotificationBell />
 
@@ -688,11 +704,9 @@ export default function Layout() {
         </div>
       </header>
 
-      {/* Multi-Billion Obsidian Command Sidebar */}
       <AnimatePresence>
         {open && (
           <>
-            {/* Frosted Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -702,7 +716,6 @@ export default function Layout() {
               onClick={() => setOpen(false)}
             />
 
-            {/* Floating Glass Drawer */}
             <motion.aside
               initial={{ x: "-105%", opacity: 0.5 }}
               animate={{ x: 0, opacity: 1 }}
@@ -715,7 +728,6 @@ export default function Layout() {
               }}
               className="fixed inset-y-2.5 left-2.5 w-[290px] sm:w-[320px] bg-[#070A14]/95 backdrop-blur-3xl rounded-[2rem] border border-white/[0.1] shadow-[20px_0_80px_rgba(0,0,0,0.95)] z-50 flex flex-col overflow-hidden"
             >
-              {/* Ambient Drawer Glows & Grid */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff04_1px,transparent_1px),linear-gradient(to_bottom,#ffffff04_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] opacity-60" />
                 <div className="absolute -top-20 -right-20 w-56 h-56 bg-cyan-500/15 rounded-full blur-[70px]" />
@@ -723,7 +735,6 @@ export default function Layout() {
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500" />
               </div>
 
-              {/* Drawer Header */}
               <div className="relative z-10 px-5 pt-5 pb-4 flex items-center justify-between border-b border-white/[0.07]">
                 <div
                   className="flex items-center gap-3 group cursor-pointer"
@@ -738,7 +749,8 @@ export default function Layout() {
                       H&P<span className="text-cyan-400">.</span>Solutions
                     </span>
                     <span className="text-[9px] font-mono uppercase tracking-[0.22em] text-cyan-300/70 flex items-center gap-1 mt-1">
-                      <Sparkles size={9} /> {domain.shortLabel} Mode
+                      <Sparkles size={9} />{" "}
+                      {isDemoUser ? `${domain.shortLabel} Mode` : domain.portalSubtitle}
                     </span>
                   </div>
                 </div>
@@ -754,7 +766,6 @@ export default function Layout() {
                 </motion.button>
               </div>
 
-              {/* Executive Identity Card (Clickable -> Profile) */}
               <div className="relative z-10 p-4">
                 <motion.div
                   whileHover={{ scale: 1.015 }}
@@ -801,7 +812,16 @@ export default function Layout() {
                 </motion.div>
               </div>
 
-              {/* Staggered Navigation List */}
+              {isDemoUser && (
+                <div className="relative z-10 px-4 pb-3 sm:hidden">
+                  <DemoRoleSwitcher
+                    user={user}
+                    roleDisplay={roleDisplay}
+                    variant="sidebar"
+                  />
+                </div>
+              )}
+
               <motion.div
                 variants={listVariants}
                 initial="hidden"
@@ -851,7 +871,6 @@ export default function Layout() {
                 )}
               </motion.div>
 
-              {/* Secure Logout Footer */}
               <div className="relative z-10 w-full p-4 border-t border-white/[0.07] bg-black/45 mt-auto">
                 <motion.button
                   whileHover={{ scale: 1.02 }}
@@ -867,7 +886,6 @@ export default function Layout() {
         )}
       </AnimatePresence>
 
-      {/* Seamless Full-Canvas Main Outlet */}
       <main className="flex-1 w-full bg-[#030308] overflow-x-hidden">
         <Outlet />
       </main>

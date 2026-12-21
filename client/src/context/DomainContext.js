@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo
+} from "react";
 
 export const DOMAIN_PRESETS = {
   marketplace: {
@@ -99,11 +106,25 @@ export const DOMAIN_PRESETS = {
   }
 };
 
-const STORAGE_KEY = "hp_domain_preset";
+const DEMO_STORAGE_KEY = "hp_demo_domain_preset";
+const LEGACY_STORAGE_KEY = "hp_domain_preset";
 
-const getInitialDomainId = () => {
+const readIsDemoUser = () => {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem("user");
+    if (!raw) return false;
+    return Boolean(JSON.parse(raw)?.isDemo);
+  } catch {
+    return false;
+  }
+};
+
+const readSavedDemoDomain = () => {
+  try {
+    if (localStorage.getItem(LEGACY_STORAGE_KEY)) {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
+    const saved = localStorage.getItem(DEMO_STORAGE_KEY);
     if (saved && DOMAIN_PRESETS[saved]) return saved;
   } catch {
     // Ignore storage access errors
@@ -116,47 +137,84 @@ const DomainContext = createContext({
   domain: DOMAIN_PRESETS.marketplace,
   setDomainId: () => {},
   presets: DOMAIN_PRESETS,
-  getRoleLabel: (role) => role
+  getRoleLabel: (role) => role,
+  isDemoDomainEnabled: false,
+  syncDomainSession: () => {}
 });
 
 export function DomainProvider({ children }) {
-  const [domainId, setDomainIdState] = useState(getInitialDomainId);
+  const [isDemoSession, setIsDemoSession] = useState(readIsDemoUser);
+  const [demoDomainId, setDemoDomainId] = useState(readSavedDemoDomain);
 
-  const setDomainId = (nextId) => {
+  const syncDomainSession = useCallback(() => {
+    const nextIsDemo = readIsDemoUser();
+    setIsDemoSession(nextIsDemo);
+    if (nextIsDemo) {
+      setDemoDomainId(readSavedDemoDomain());
+    }
+  }, []);
+
+  const setDomainId = useCallback((nextId) => {
     if (!DOMAIN_PRESETS[nextId]) return;
-    setDomainIdState(nextId);
+    // Only demo sandbox sessions can switch white-label modes
+    if (!readIsDemoUser()) return;
+
+    setIsDemoSession(true);
+    setDemoDomainId(nextId);
     try {
-      localStorage.setItem(STORAGE_KEY, nextId);
+      localStorage.setItem(DEMO_STORAGE_KEY, nextId);
     } catch {
       // Ignore storage write errors
     }
-  };
-
-  // Multi-tab instant domain preset sync
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (e.key === STORAGE_KEY && e.newValue && DOMAIN_PRESETS[e.newValue]) {
-        setDomainIdState(e.newValue);
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // Multi-tab sync strictly isolated to demo sessions
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "user" || e.key === "token" || e.key === null) {
+        syncDomainSession();
+      } else if (
+        e.key === DEMO_STORAGE_KEY &&
+        e.newValue &&
+        DOMAIN_PRESETS[e.newValue] &&
+        readIsDemoUser()
+      ) {
+        setDemoDomainId(e.newValue);
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("userProfileUpdated", syncDomainSession);
+    window.addEventListener("focus", syncDomainSession);
+    window.addEventListener("popstate", syncDomainSession);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("userProfileUpdated", syncDomainSession);
+      window.removeEventListener("focus", syncDomainSession);
+      window.removeEventListener("popstate", syncDomainSession);
+    };
+  }, [syncDomainSession]);
+
+  const effectiveDomainId = isDemoSession ? demoDomainId : "marketplace";
+
   const value = useMemo(() => {
-    const domain = DOMAIN_PRESETS[domainId] || DOMAIN_PRESETS.marketplace;
+    const domain =
+      DOMAIN_PRESETS[effectiveDomainId] || DOMAIN_PRESETS.marketplace;
     const getRoleLabel = (role) => {
       const key = String(role || "").toLowerCase().trim();
       return domain.labels.roles[key] || role || "User";
     };
     return {
-      domainId,
+      domainId: effectiveDomainId,
       domain,
       setDomainId,
       presets: DOMAIN_PRESETS,
-      getRoleLabel
+      getRoleLabel,
+      isDemoDomainEnabled: isDemoSession,
+      syncDomainSession
     };
-  }, [domainId]);
+  }, [effectiveDomainId, setDomainId, isDemoSession, syncDomainSession]);
 
   return (
     <DomainContext.Provider value={value}>{children}</DomainContext.Provider>
