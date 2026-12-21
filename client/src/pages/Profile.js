@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { getUser } from "../utils/auth";
 import api from "../utils/api";
@@ -19,6 +19,8 @@ import {
   Lock
 } from "lucide-react";
 
+const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10MB raw before compression
+
 // --- Mouse-Tracking Spotlight Glass Container ---
 function SpotlightCard({
   children,
@@ -29,6 +31,7 @@ function SpotlightCard({
   const [hovered, setHovered] = useState(false);
 
   const handleMouseMove = (e) => {
+    if (window.innerWidth < 768) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   };
@@ -41,7 +44,7 @@ function SpotlightCard({
       className={`relative overflow-hidden transition-all duration-300 ${className}`}
     >
       <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="hidden md:block pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: hovered ? 1 : 0,
           background: `radial-gradient(420px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 65%)`
@@ -156,94 +159,157 @@ const LUXURY_AVATARS = [
 ];
 
 export default function Profile() {
-  const user = getUser();
   const { toast, showToast } = useToast();
 
-  // Preserves user's existing/default gender-based avatar until they choose a new one or upload
-  const [name, setName] = useState(user?.name || "");
-  const [image, setImage] = useState(user?.image || "");
+  const [user, setUser] = useState(() => getUser());
+  const [name, setName] = useState(() => getUser()?.name || "");
+  const [image, setImage] = useState(() => getUser()?.image || "");
+  const [selectedEmblemIdx, setSelectedEmblemIdx] = useState(null);
   const [imageError, setImageError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const initial = user?.name?.charAt(0)?.toUpperCase() || "U";
+  // Sync local view if user profile updates in another tab or session refresh
+  useEffect(() => {
+    const syncUser = () => {
+      const latest = getUser();
+      setUser(latest);
+      if (latest) {
+        setName(latest.name || "");
+        setImage(latest.image || "");
+        setImageError(false);
+      }
+    };
+    window.addEventListener("userProfileUpdated", syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener("userProfileUpdated", syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
+
+  const initial = (name || user?.name)?.charAt(0)?.toUpperCase() || "U";
+  const hasUnsavedChanges =
+    name.trim() !== (user?.name || "").trim() ||
+    image !== (user?.image || "");
 
   const handleImage = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    e.target.value = ""; // Allow re-selecting the same file
     if (!file) return;
 
+    if (!file.type || !file.type.startsWith("image/")) {
+      showToast("Please select a valid image file (JPG, PNG, WebP).", "error");
+      return;
+    }
+
+    if (file.size > MAX_RAW_FILE_BYTES) {
+      showToast("Image file is too large. Please choose one under 10MB.", "error");
+      return;
+    }
+
     const reader = new FileReader();
-    reader.readAsDataURL(file);
+    reader.onerror = () => {
+      showToast("Could not read the selected image.", "error");
+    };
     reader.onload = (event) => {
       const img = new Image();
-      img.src = event.target.result;
-
+      img.onerror = () => {
+        showToast("Unsupported or corrupted image file.", "error");
+      };
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 300;
-        const MAX_HEIGHT = 300;
+        const MAX_SIZE = 320;
         let width = img.width;
         let height = img.height;
 
         if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
+          if (width > MAX_SIZE) {
+            height = Math.round((height * MAX_SIZE) / width);
+            width = MAX_SIZE;
           }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
+        } else if (height > MAX_SIZE) {
+          width = Math.round((width * MAX_SIZE) / height);
+          height = MAX_SIZE;
         }
 
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
+        // Fill dark backdrop so transparent PNGs don't get harsh artifacts in JPEG
+        ctx.fillStyle = "#0B101D";
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
 
-        const compressedBase64 = canvas.toDataURL("image/jpeg", 0.7);
+        const compressedBase64 = canvas.toDataURL("image/jpeg", 0.78);
         setImage(compressedBase64);
+        setSelectedEmblemIdx(null);
         setImageError(false);
       };
+      img.src = event.target.result;
     };
+    reader.readAsDataURL(file);
   };
 
   const svgToPngBase64 = (svgDataUrl) =>
-    new Promise((resolve, reject) => {
+    new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, 256, 256);
-        resolve(canvas.toDataURL("image/png"));
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, 256, 256);
+          resolve(canvas.toDataURL("image/png"));
+        } catch {
+          resolve(svgDataUrl);
+        }
       };
-      img.onerror = reject;
+      img.onerror = () => resolve(svgDataUrl);
       img.src = svgDataUrl;
     });
 
   const saveProfile = async () => {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      showToast("Full name cannot be empty.", "error");
+      return;
+    }
+
     setIsSaving(true);
     try {
       let finalImage = image;
 
-      // Convert SVG emblem to crisp PNG Base64 so backend/Cloudinary accepts it cleanly
+      // Convert SVG emblem to crisp PNG Base64 so storage & avatars render reliably everywhere
       if (finalImage && finalImage.startsWith("data:image/svg+xml")) {
         finalImage = await svgToPngBase64(finalImage);
       }
 
-      const res = await api.put("/auth/profile", { name, image: finalImage });
-      const updatedUserDB = res.data.user;
+      const payload = { name: trimmedName };
+      if (finalImage) {
+        payload.image = finalImage;
+      }
 
-      localStorage.setItem("user", JSON.stringify(updatedUserDB));
-      setImage(updatedUserDB.image || finalImage);
+      const res = await api.put("/auth/profile", payload);
+      const updatedUserDB = res.data?.user;
 
-      showToast("Profile Updated Successfully!", "success");
+      if (updatedUserDB) {
+        localStorage.setItem("user", JSON.stringify(updatedUserDB));
+        setUser(updatedUserDB);
+        setName(updatedUserDB.name || trimmedName);
+        setImage(updatedUserDB.image || finalImage);
+        setImageError(false);
+      }
+
+      showToast("Profile updated and saved!", "success");
       window.dispatchEvent(new Event("userProfileUpdated"));
     } catch (err) {
       console.error("DB SYNC ERROR:", err.response?.data || err);
-      showToast("Failed to update profile. Please try again.", "error");
+      showToast(
+        err.response?.data?.message ||
+          "Failed to update profile. Please try again.",
+        "error"
+      );
     } finally {
       setIsSaving(false);
     }
@@ -279,7 +345,7 @@ export default function Profile() {
       >
         <SpotlightCard
           glowColor="rgba(34,211,238,0.14)"
-          className="bg-[#080B14]/90 backdrop-blur-3xl rounded-[2rem] shadow-[0_25px_90px_rgba(0,0,0,0.85)] border border-white/[0.1] overflow-hidden"
+          className="bg-[#080B14] md:bg-[#080B14]/90 md:backdrop-blur-3xl rounded-[2rem] shadow-[0_25px_90px_rgba(0,0,0,0.85)] border border-white/[0.1] overflow-hidden"
         >
           {/* Top Neon Accent Line */}
           <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500 z-30" />
@@ -317,7 +383,7 @@ export default function Profile() {
                   onChange={handleImage}
                   accept="image/*"
                   className="absolute inset-0 opacity-0 cursor-pointer z-20 rounded-full"
-                  title="Upload image from your computer"
+                  title="Upload image from your device"
                 />
 
                 <div className="absolute inset-1.5 rounded-full bg-black/70 backdrop-blur-[2px] flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
@@ -356,7 +422,7 @@ export default function Profile() {
 
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-3">
                 {LUXURY_AVATARS.map((url, i) => {
-                  const isSelected = image === url;
+                  const isSelected = image === url || selectedEmblemIdx === i;
                   return (
                     <motion.button
                       type="button"
@@ -365,6 +431,7 @@ export default function Profile() {
                       whileTap={{ scale: 0.92 }}
                       onClick={() => {
                         setImage(url);
+                        setSelectedEmblemIdx(i);
                         setImageError(false);
                       }}
                       className={`relative rounded-full p-1 transition-all duration-300 focus:outline-none ${
@@ -390,7 +457,7 @@ export default function Profile() {
               </div>
 
               <p className="text-[11px] text-white/35 mt-4 font-medium">
-                Your current avatar stays active unless you pick a luxury emblem above or upload a custom photo.
+                Once saved, your avatar persists across logins until you pick a new emblem or upload another photo.
               </p>
             </div>
 
@@ -447,8 +514,14 @@ export default function Profile() {
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-end">
+              <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+                {hasUnsavedChanges && !isSaving && (
+                  <span className="text-[11px] font-mono text-amber-300/90 text-center sm:text-right">
+                    Unsaved changes — click Save to persist
+                  </span>
+                )}
                 <motion.button
+                  type="button"
                   whileHover={{ scale: isSaving ? 1 : 1.02 }}
                   whileTap={{ scale: isSaving ? 1 : 0.96 }}
                   onClick={saveProfile}
