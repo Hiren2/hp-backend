@@ -200,16 +200,36 @@ const verifyDob = async (req, res) => {
   try {
     const { email, dob } = req.body;
     const normalizedEmail = String(email || "").toLowerCase().trim();
+    const normalizedDob = String(dob || "").trim();
+
+    if (!normalizedEmail || !normalizedDob) {
+      return res.status(400).json({
+        message: "Email and date of birth are required",
+      });
+    }
 
     const user = await User.findOne({ email: normalizedEmail });
 
-    if (!user || user.dob !== dob) {
+    if (!user || String(user.dob || "").trim() !== normalizedDob) {
       return res.status(400).json({
         message: "Invalid email or DOB",
       });
     }
 
-    res.json({ message: "Verified" });
+    if (user.isDemo) {
+      return res.status(403).json({
+        message: "Password reset is disabled for Sandbox Demo accounts.",
+      });
+    }
+
+    // Single-use 10-minute reset token bound to current password hash
+    const resetToken = jwt.sign(
+      { id: user._id.toString(), purpose: "password_reset" },
+      `${process.env.JWT_SECRET}:${user.password}`,
+      { expiresIn: "10m" }
+    );
+
+    res.json({ message: "Verified", resetToken });
   } catch (err) {
     console.error("DOB VERIFY ERROR:", err);
     res.status(500).json({
@@ -220,16 +240,58 @@ const verifyDob = async (req, res) => {
 
 const resetPasswordWithDob = async (req, res) => {
   try {
-    const { email, newPassword } = req.body;
+    const { email, newPassword, resetToken } = req.body;
     const normalizedEmail = String(email || "").toLowerCase().trim();
+
+    if (!normalizedEmail || !newPassword || !resetToken) {
+      return res.status(400).json({
+        message: "Invalid or expired reset session. Please verify your identity again.",
+      });
+    }
+
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({
+        message: "New password must be at least 6 characters long",
+      });
+    }
 
     const user = await User.findOne({ email: normalizedEmail });
 
-    if (!user) return res.status(400).json({ message: "User not found" });
+    if (!user) {
+      return res.status(400).json({
+        message: "Invalid or expired reset session. Please verify your identity again.",
+      });
+    }
+
+    if (user.isDemo) {
+      return res.status(403).json({
+        message: "Password reset is disabled for Sandbox Demo accounts.",
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(
+        resetToken,
+        `${process.env.JWT_SECRET}:${user.password}`
+      );
+    } catch {
+      return res.status(401).json({
+        message: "Reset session expired or already used. Please verify your DOB again.",
+      });
+    }
+
+    if (
+      decoded.purpose !== "password_reset" ||
+      decoded.id !== user._id.toString()
+    ) {
+      return res.status(401).json({
+        message: "Invalid reset token. Please verify your DOB again.",
+      });
+    }
 
     user.password = await bcrypt.hash(newPassword, 10);
-
-    await user.save();
+    await user.save({ validateBeforeSave: false });
 
     await AuditLog.create({
       actor: user._id,
